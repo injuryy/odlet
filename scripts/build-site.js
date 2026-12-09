@@ -78,13 +78,22 @@ async function main() {
   await writeFile(join(OUT, 'deals.json'), JSON.stringify(deals));
 
   // statické súbory
-  for (const f of await readdir(WEB)) if (f !== 'index.html') await copyFile(join(WEB, f), join(OUT, f));
+  // verzia v adresách súborov → prehliadač si po zmene nenechá starú verziu
+  const V = Date.now().toString(36);
+  for (const f of await readdir(WEB)) {
+    if (f === 'index.html') continue;
+    if (f === 'site.js') await writeFile(join(OUT, f), (await readFile(join(WEB, f), 'utf8')).replace("from './links.js'", `from './links.js?v=${V}'`));
+    else await copyFile(join(WEB, f), join(OUT, f));
+  }
   await copyFile(join(ROOT, 'public', 'app.css'), join(OUT, 'app.css'));
   await copyFile(join(ROOT, 'src', 'links.js'), join(OUT, 'links.js'));
 
   const updated = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bratislava' }).format(new Date(deals.generatedAt));
   const html = (await readFile(join(WEB, 'index.html'), 'utf8'))
     .replaceAll('{{SITE_URL}}', SITE_URL)
+    .replace('href="app.css"', `href="app.css?v=${V}"`)
+    .replace('href="site.css"', `href="site.css?v=${V}"`)
+    .replace('src="site.js"', `src="site.js?v=${V}"`)
     .replaceAll('{{UPDATED}}', esc(updated))
     .replaceAll('{{COUNT}}', String(deals.offers.length))
     .replace('{{SEO_LIST}}', seoList(deals.offers));
