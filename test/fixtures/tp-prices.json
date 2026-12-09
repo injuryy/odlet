@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "currency": "eur",
+  "data": [
+    { "origin": "BUD", "destination": "LIS", "origin_airport": "BUD", "destination_airport": "LIS", "price": 112, "airline": "W6", "flight_number": "2365", "departure_at": "2027-03-06T06:15:00+01:00", "return_at": "2027-03-11T13:40:00+00:00", "transfers": 0, "return_transfers": 0, "duration": 420, "link": "/search/BUD0603LIS11031?t=W6" },
+    { "origin": "BUD", "destination": "TFS", "origin_airport": "BUD", "destination_airport": "TFS", "price": 160, "airline": "W6", "flight_number": "2431", "departure_at": "2027-03-01T08:00:00+01:00", "return_at": "2027-03-20T13:40:00+00:00", "transfers": 0, "return_transfers": 0, "duration": 600, "link": "/search/BUD0103TFS20031?t=W6" },
+    { "origin": "BUD", "destination": "XXX", "price": 80, "airline": "FR", "flight_number": "1", "departure_at": "2027-03-02T08:00:00+01:00", "return_at": "2027-03-05T13:40:00+00:00", "transfers": 1, "return_transfers": 0, "link": "/search/x" }
+  ]
+}

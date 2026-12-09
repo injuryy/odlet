@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Odlet – výhodné spiatočné letenky</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121417'/%3E%3Ccircle cx='22' cy='21' r='3' fill='%23C9A86A'/%3E%3Cpath d='M8 21h10' stroke='%23E9E6DF' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="#" id="logo" aria-label="Odlet – úvod">ODLET<span>.</span></a>
+    <div class="summary" id="summary" hidden></div>
+    <div class="top-right">
+      <button class="watch" id="watch" type="button" aria-pressed="false">
+        <span class="dot"></span><span id="watch-text">Sledovanie vypnuté</span>
+      </button>
+      <button class="btn ghost" id="scan-now" type="button" hidden>Hľadať teraz</button>
+    </div>
+    <div class="progress" id="progress"><span></span></div>
+  </header>
+
+  <!-- Úvodné hľadanie -->
+  <main id="view-search" class="view">
+    <section class="hero">
+      <p class="eyebrow">Spiatočné letenky zo Slovenska a okolia</p>
+      <h1>Kam to bude?</h1>
+      <p class="lead">Zadaj, koľko vás letí a kedy. Odlet prehľadá aerolinky a ukáže len lety, ktoré sú výrazne lacnejšie, než bývajú.</p>
+    </section>
+
+    <form id="search-form" class="search-card" novalidate>
+      <div class="field span-2">
+        <span class="label">Cestujúci</span>
+        <div class="pax">
+          <div class="stepper" data-field="adults">
+            <span class="stepper-label">Dospelí</span>
+            <button type="button" data-step="-1" aria-label="Menej dospelých">−</button>
+            <output>1</output>
+            <button type="button" data-step="1" aria-label="Viac dospelých">+</button>
+          </div>
+          <div class="stepper" data-field="children">
+            <span class="stepper-label">Deti</span>
+            <button type="button" data-step="-1" aria-label="Menej detí">−</button>
+            <output>0</output>
+            <button type="button" data-step="1" aria-label="Viac detí">+</button>
+          </div>
+        </div>
+        <p class="err" data-err="adults"></p><p class="err" data-err="children"></p>
+      </div>
+
+      <div class="field span-2">
+        <span class="label">Odkiaľ</span>
+        <div class="chips" id="origins"></div>
+        <p class="err" data-err="origins"></p>
+      </div>
+
+      <div class="field">
+        <span class="label">Kedy</span>
+        <div class="row">
+          <label class="input"><small>Od</small><input type="date" name="dateFrom" required></label>
+          <label class="input"><small>Do</small><input type="date" name="dateTo" required></label>
+        </div>
+        <div class="quick">
+          <button type="button" data-months="1">Najbližší mesiac</button>
+          <button type="button" data-months="3">3 mesiace</button>
+          <button type="button" data-months="6">6 mesiacov</button>
+        </div>
+        <p class="err" data-err="dateFrom"></p><p class="err" data-err="dateTo"></p>
+      </div>
+
+      <div class="field">
+        <span class="label">Dĺžka pobytu</span>
+        <div class="row">
+          <label class="input"><small>Najmenej nocí</small><input type="number" name="minNights" min="1" max="30" inputmode="numeric"></label>
+          <label class="input"><small>Najviac nocí</small><input type="number" name="maxNights" min="1" max="30" inputmode="numeric"></label>
+        </div>
+        <p class="err" data-err="minNights"></p><p class="err" data-err="maxNights"></p>
+      </div>
+
+      <div class="field">
+        <span class="label">Rozpočet na osobu</span>
+        <label class="input"><small>Tam aj späť, najviac</small>
+          <span class="with-unit"><input type="number" name="maxPricePerPerson" min="1" placeholder="Bez limitu" inputmode="numeric"><em>€</em></span>
+        </label>
+        <p class="err" data-err="maxPricePerPerson"></p>
+      </div>
+
+      <div class="field">
+        <span class="label">Kam</span>
+        <label class="input"><small>Mesto alebo krajina</small><input type="text" name="destQuery" placeholder="Kamkoľvek" maxlength="60" autocomplete="off"></label>
+        <p class="err" data-err="destQuery"></p>
+      </div>
+
+      <div class="actions span-2">
+        <p class="hint">Hľadanie trvá asi minútu. Potom appka sleduje ceny sama každých 30 minút.</p>
+        <button class="btn primary" type="submit">Hľadať lety</button>
+      </div>
+    </form>
+  </main>
+
+  <!-- Výsledky -->
+  <main id="view-results" class="view" hidden>
+    <div class="notice" id="notice" hidden></div>
+    <div id="results"></div>
+  </main>
+
+  <!-- Detail -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Detail letu" tabindex="-1"></aside>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "odlet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lovec výhodných spiatočných letov zo Slovenska a okolia",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/",
+    "build:site": "node scripts/build-site.js",
+    "preview:site": "node scripts/serve-site.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

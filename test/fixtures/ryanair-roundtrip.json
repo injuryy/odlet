@@ -1,0 +1,273 @@
+{
+ "arrivalAirportCategories": null,
+ "fares": [
+  {
+   "outbound": {
+    "departureAirport": {
+     "countryName": "Slovakia",
+     "iataCode": "BTS",
+     "name": "Bratislava",
+     "seoName": "bratislava",
+     "city": {
+      "code": "BRATISLAVA",
+      "countryCode": "sk",
+      "name": "Bratislava"
+     }
+    },
+    "arrivalAirport": {
+     "countryName": "Italy",
+     "iataCode": "SUF",
+     "name": "Lamezia",
+     "seoName": "lamezia",
+     "city": {
+      "code": "LAMEZIA",
+      "countryCode": "it",
+      "name": "Lamezia"
+     }
+    },
+    "departureDate": "2027-01-10T07:55:00",
+    "arrivalDate": "2027-01-10T09:50:00",
+    "price": {
+     "value": 14.99,
+     "valueMainUnit": "14",
+     "valueFractionalUnit": "99",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "flightKey": "FR~5761~ ~~BTS~01/10/2027 07:55~SUF~01/10/2027 09:50~~",
+    "flightNumber": "FR5761",
+    "previousPrice": null,
+    "priceUpdated": 1796803410000
+   },
+   "inbound": {
+    "departureAirport": {
+     "countryName": "Italy",
+     "iataCode": "SUF",
+     "name": "Lamezia",
+     "seoName": "lamezia",
+     "city": {
+      "code": "LAMEZIA",
+      "countryCode": "it",
+      "name": "Lamezia"
+     }
+    },
+    "arrivalAirport": {
+     "countryName": "Slovakia",
+     "iataCode": "BTS",
+     "name": "Bratislava",
+     "seoName": "bratislava",
+     "city": {
+      "code": "BRATISLAVA",
+      "countryCode": "sk",
+      "name": "Bratislava"
+     }
+    },
+    "departureDate": "2027-01-17T10:15:00",
+    "arrivalDate": "2027-01-17T12:05:00",
+    "price": {
+     "value": 14.99,
+     "valueMainUnit": "14",
+     "valueFractionalUnit": "99",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "flightKey": "FR~5760~ ~~SUF~01/17/2027 10:15~BTS~01/17/2027 12:05~~",
+    "flightNumber": "FR5760",
+    "previousPrice": null,
+    "priceUpdated": 1796820134000
+   },
+   "summary": {
+    "price": {
+     "value": 29.98,
+     "valueMainUnit": "29",
+     "valueFractionalUnit": "98",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "previousPrice": null,
+    "newRoute": true,
+    "tripDurationDays": 7
+   }
+  },
+  {
+   "outbound": {
+    "departureAirport": {
+     "countryName": "Slovakia",
+     "iataCode": "BTS",
+     "name": "Bratislava",
+     "seoName": "bratislava",
+     "city": {
+      "code": "BRATISLAVA",
+      "countryCode": "sk",
+      "name": "Bratislava"
+     }
+    },
+    "arrivalAirport": {
+     "countryName": "Italy",
+     "iataCode": "MXP",
+     "name": "Milan Malpensa",
+     "seoName": "milan-malpensa",
+     "city": {
+      "code": "MILAN",
+      "countryCode": "it",
+      "macCode": "MIL",
+      "name": "Milan"
+     }
+    },
+    "departureDate": "2027-01-25T06:55:00",
+    "arrivalDate": "2027-01-25T08:30:00",
+    "price": {
+     "value": 14.99,
+     "valueMainUnit": "14",
+     "valueFractionalUnit": "99",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "flightKey": "FR~5733~ ~~BTS~01/25/2027 06:55~MXP~01/25/2027 08:30~~",
+    "flightNumber": "FR5733",
+    "previousPrice": null,
+    "priceUpdated": 1796818848000
+   },
+   "inbound": {
+    "departureAirport": {
+     "countryName": "Italy",
+     "iataCode": "MXP",
+     "name": "Milan Malpensa",
+     "seoName": "milan-malpensa",
+     "city": {
+      "code": "MILAN",
+      "countryCode": "it",
+      "macCode": "MIL",
+      "name": "Milan"
+     }
+    },
+    "arrivalAirport": {
+     "countryName": "Slovakia",
+     "iataCode": "BTS",
+     "name": "Bratislava",
+     "seoName": "bratislava",
+     "city": {
+      "code": "BRATISLAVA",
+      "countryCode": "sk",
+      "name": "Bratislava"
+     }
+    },
+    "departureDate": "2027-01-29T11:05:00",
+    "arrivalDate": "2027-01-29T12:35:00",
+    "price": {
+     "value": 14.99,
+     "valueMainUnit": "14",
+     "valueFractionalUnit": "99",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "flightKey": "FR~5838~ ~~MXP~01/29/2027 11:05~BTS~01/29/2027 12:35~~",
+    "flightNumber": "FR5838",
+    "previousPrice": null,
+    "priceUpdated": 1796826149000
+   },
+   "summary": {
+    "price": {
+     "value": 29.98,
+     "valueMainUnit": "29",
+     "valueFractionalUnit": "98",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "previousPrice": null,
+    "newRoute": false,
+    "tripDurationDays": 4
+   }
+  },
+  {
+   "outbound": {
+    "departureAirport": {
+     "countryName": "Slovakia",
+     "iataCode": "BTS",
+     "name": "Bratislava",
+     "seoName": "bratislava",
+     "city": {
+      "code": "BRATISLAVA",
+      "countryCode": "sk",
+      "name": "Bratislava"
+     }
+    },
+    "arrivalAirport": {
+     "countryName": "Italy",
+     "iataCode": "PMO",
+     "name": "Palermo",
+     "seoName": "palermo",
+     "city": {
+      "code": "PALERMO",
+      "countryCode": "it",
+      "name": "Palermo"
+     }
+    },
+    "departureDate": "2027-01-18T11:00:00",
+    "arrivalDate": "2027-01-18T13:00:00",
+    "price": {
+     "value": 14.99,
+     "valueMainUnit": "14",
+     "valueFractionalUnit": "99",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "flightKey": "FR~5803~ ~~BTS~01/18/2027 11:00~PMO~01/18/2027 13:00~~",
+    "flightNumber": "FR5803",
+    "previousPrice": null,
+    "priceUpdated": 1796833509000
+   },
+   "inbound": {
+    "departureAirport": {
+     "countryName": "Italy",
+     "iataCode": "PMO",
+     "name": "Palermo",
+     "seoName": "palermo",
+     "city": {
+      "code": "PALERMO",
+      "countryCode": "it",
+      "name": "Palermo"
+     }
+    },
+    "arrivalAirport": {
+     "countryName": "Slovakia",
+     "iataCode": "BTS",
+     "name": "Bratislava",
+     "seoName": "bratislava",
+     "city": {
+      "code": "BRATISLAVA",
+      "countryCode": "sk",
+      "name": "Bratislava"
+     }
+    },
+    "departureDate": "2027-01-22T21:55:00",
+    "arrivalDate": "2027-01-22T23:55:00",
+    "price": {
+     "value": 14.99,
+     "valueMainUnit": "14",
+     "valueFractionalUnit": "99",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "flightKey": "FR~5802~ ~~PMO~01/22/2027 21:55~BTS~01/22/2027 23:55~~",
+    "flightNumber": "FR5802",
+    "previousPrice": null,
+    "priceUpdated": 1796833607000
+   },
+   "summary": {
+    "price": {
+     "value": 29.98,
+     "valueMainUnit": "29",
+     "valueFractionalUnit": "98",
+     "currencyCode": "EUR",
+     "currencySymbol": "€"
+    },
+    "previousPrice": null,
+    "newRoute": true,
+    "tripDurationDays": 4
+   }
+  }
+ ],
+ "nextPage": 1,
+ "size": 23
+}

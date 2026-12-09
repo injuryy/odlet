@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Odlet – lacné spiatočné letenky z Bratislavy, Košíc, Viedne, Budapešti a Krakova</title>
+  <meta name="description" content="Odlet každé 4 hodiny prehľadá letenky zo Slovenska a okolia a ukáže len spiatočné lety, ktoré sú výrazne lacnejšie ako bežne. K letu hneď ubytovanie na Booking a Airbnb.">
+  <link rel="canonical" href="{{SITE_URL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Odlet – výrazne lacnejšie spiatočné letenky zo Slovenska">
+  <meta property="og:description" content="{{COUNT}} výhodných spiatočných letov z BTS, KSC, TAT, VIE, BUD, KRK a KTW. Aktualizované {{UPDATED}}.">
+  <meta property="og:url" content="{{SITE_URL}}">
+  <meta property="og:locale" content="sk_SK">
+  <meta name="theme-color" content="#121417">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121417'/%3E%3Ccircle cx='22' cy='21' r='3' fill='%23C9A86A'/%3E%3Cpath d='M8 21h10' stroke='%23E9E6DF' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Odlet","url":"{{SITE_URL}}","inLanguage":"sk"}</script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./" aria-label="Odlet – úvod">ODLET<span>.</span></a>
+    <div class="top-right"><span class="updated" id="updated"><span class="dot"></span>Aktualizované {{UPDATED}}</span></div>
+  </header>
+
+  <main class="view">
+    <section class="hero compact">
+      <p class="eyebrow">Spiatočné letenky zo Slovenska a okolia</p>
+      <h1>Lety, ktoré sú naozaj lacné</h1>
+      <p class="lead">Každé 4 hodiny prehľadáme lety z Bratislavy, Košíc, Popradu, Viedne, Budapešti, Krakova a Katovíc. Ukážeme len tie, ktoré sú výrazne lacnejšie, než bývajú.</p>
+    </section>
+
+    <form class="search-card filters" id="filters" onsubmit="return false" aria-label="Filtre">
+      <div class="field span-2">
+        <span class="label">Odkiaľ</span>
+        <div class="chips" id="origins"></div>
+      </div>
+      <div class="field">
+        <span class="label">Kam</span>
+        <label class="input"><small>Mesto alebo krajina</small><input type="search" name="dest" placeholder="Kamkoľvek" maxlength="60" autocomplete="off"></label>
+      </div>
+      <div class="field">
+        <span class="label">Cestujúci</span>
+        <div class="pax">
+          <div class="stepper" data-field="adults"><span class="stepper-label">Dospelí</span><button type="button" data-step="-1" aria-label="Menej dospelých">−</button><output>1</output><button type="button" data-step="1" aria-label="Viac dospelých">+</button></div>
+          <div class="stepper" data-field="children"><span class="stepper-label">Deti</span><button type="button" data-step="-1" aria-label="Menej detí">−</button><output>0</output><button type="button" data-step="1" aria-label="Viac detí">+</button></div>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Kedy</span>
+        <div class="row">
+          <label class="input"><small>Odlet od</small><input type="date" name="dateFrom"></label>
+          <label class="input"><small>Odlet do</small><input type="date" name="dateTo"></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Pobyt a rozpočet</span>
+        <div class="row three">
+          <label class="input"><small>Nocí od</small><input type="number" name="minNights" min="1" max="10" value="2" inputmode="numeric"></label>
+          <label class="input"><small>Nocí do</small><input type="number" name="maxNights" min="1" max="10" value="10" inputmode="numeric"></label>
+          <label class="input"><small>Max. € / os.</small><input type="number" name="maxPrice" min="1" placeholder="Bez limitu" inputmode="numeric"></label>
+        </div>
+      </div>
+    </form>
+
+    <div class="notice" id="notice" hidden></div>
+    <div id="results"><p class="loading-text">Načítavam ponuky…</p></div>
+
+    <section class="about">
+      <h2>Najlacnejšie destinácie práve teraz</h2>
+      <ul class="seo-list">
+          {{SEO_LIST}}
+      </ul>
+      <h2>Ako Odlet funguje</h2>
+      <p>Odlet každé 4 hodiny prečíta verejné cenníky aerolínií a pre každú trasu si pamätá, koľko letenky bežne stoja. Ako <em>Super</em> označí let, ktorý je aspoň o 40 % lacnejší ako bežne (alebo stojí do 40 € tam aj späť), ako <em>Dobrý</em> let lacnejší aspoň o 20 %. Po kliknutí na let uvidíš časy, cenu pre všetkých a ubytovanie v cieli na Booking.com, Airbnb a Google Hotels na presne tie dni.</p>
+      <p class="fine">Odlet nepredáva letenky ani ubytovanie – kúpa prebieha priamo u aerolinky alebo ubytovania. Ceny sú najnižšie ceny za jednu osobu bez batožiny do podpalubia a môžu sa medzitým zmeniť.</p>
+    </section>
+  </main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Detail letu" tabindex="-1"></aside>
+
+  <script src="site.js" type="module"></script>
+</body>
+</html>
