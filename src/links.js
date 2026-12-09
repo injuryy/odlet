@@ -2,21 +2,22 @@ const day = iso => String(iso).slice(0, 10);
 
 export function flightUrl(offer, search) {
   if (offer.source !== 'ryanair') return offer.bookUrl ?? null;
+  const adults = String(search.adults);
+  const children = String(search.children ?? 0);
+  const dateOut = day(offer.out.dep);
+  const dateIn = day(offer.back.dep);
   const p = new URLSearchParams({
-    adults: String(search.adults),
-    teens: '0',
-    children: String(search.children ?? 0),
-    infants: '0',
-    dateOut: day(offer.out.dep),
-    dateIn: day(offer.back.dep),
-    isConnectedFlight: 'false',
-    discount: '0',
-    promoCode: '',
-    isReturn: 'true',
-    originIata: offer.origin.code,
-    destinationIata: offer.dest.code,
+    adults, teens: '0', children, infants: '0',
+    dateOut, dateIn,
+    isConnectedFlight: 'false', discount: '0', promoCode: '', isReturn: 'true',
+    originIata: offer.origin.code, destinationIata: offer.dest.code,
+    // tp* parametre Ryanair potrebuje, inak stránka nenačíta výber letov
+    tpAdults: adults, tpTeens: '0', tpChildren: children, tpInfants: '0',
+    tpStartDate: dateOut, tpEndDate: dateIn, tpDiscount: '0', tpPromoCode: '',
+    tpOriginIata: offer.origin.code, tpDestinationIata: offer.dest.code,
   });
-  return `https://www.ryanair.com/sk/sk/trip/flights/select?${p}`;
+  // /sk/sk/ na Ryanairi neexistuje (404); ie/en = angličtina v eurách
+  return `https://www.ryanair.com/ie/en/trip/flights/select?${p}`;
 }
 
 export function stayLinks(offer, search) {

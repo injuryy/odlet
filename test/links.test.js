@@ -36,6 +36,11 @@ test('stayLinks vyplní mesto, dátumy a osoby', () => {
 test('flightUrl pre Ryanair má trasu, dátumy a osoby', () => {
   const u = new URL(flightUrl(offer, search));
   assert.equal(u.hostname, 'www.ryanair.com');
+  assert.equal(u.pathname, '/ie/en/trip/flights/select'); // /sk/sk/ na Ryanairi neexistuje (404)
+  assert.equal(u.searchParams.get('tpStartDate'), '2027-01-24');
+  assert.equal(u.searchParams.get('tpEndDate'), '2027-01-28');
+  assert.equal(u.searchParams.get('tpOriginIata'), 'BTS');
+  assert.equal(u.searchParams.get('tpAdults'), '2');
   assert.equal(u.searchParams.get('originIata'), 'BTS');
   assert.equal(u.searchParams.get('destinationIata'), 'CIA');
   assert.equal(u.searchParams.get('dateOut'), '2027-01-24');
