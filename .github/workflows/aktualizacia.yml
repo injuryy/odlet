@@ -8,9 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: pages
@@ -19,8 +17,16 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # uloženie site-data
+      pages: read       # configure-pages zistí adresu stránky
+    env:
+      TZ: Europe/Bratislava   # „zajtra“ má byť zajtra u nás, nie v UTC
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # najnovší stav, nie commit z času, keď sa beh zaradil do fronty
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -37,8 +43,7 @@ jobs:
         run: |
           git config user.name "odlet-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site-data
-          git diff --cached --quiet || (git commit -m "Aktualizácia cien [skip ci]" && git push)
+          node scripts/save-data.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -46,6 +51,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
