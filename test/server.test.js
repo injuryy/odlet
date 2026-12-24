@@ -5,12 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server.js';
 
+// dátumy vždy v budúcnosti – pevný dátum by po odlete zhodil testy, a tým aj nasadzovanie stránky
+const inDays = n => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+const [OUT, BACK] = [inDays(30), inDays(34)];
+
 const offer = (dest, price, city = dest, country = 'Italy') => ({
-  id: `ryanair:BTS-${dest}:2027-01-10:2027-01-14`, source: 'ryanair', airline: 'Ryanair',
+  id: `ryanair:BTS-${dest}:${OUT}:${BACK}`, source: 'ryanair', airline: 'Ryanair',
   origin: { code: 'BTS', city: 'Bratislava', country: 'Slovakia' },
   dest: { code: dest, city, country, countryCode: 'IT' },
-  out: { dep: '2027-01-10T08:00:00', arr: null, flightNo: 'FR1' },
-  back: { dep: '2027-01-14T08:00:00', arr: null, flightNo: 'FR2' },
+  out: { dep: `${OUT}T08:00:00`, arr: null, flightNo: 'FR1' },
+  back: { dep: `${BACK}T08:00:00`, arr: null, flightNo: 'FR2' },
   nights: 4, pricePerPerson: price, currency: 'EUR',
   priceCheckedAt: new Date().toISOString(), bookUrl: null,
 });
