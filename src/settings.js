@@ -18,7 +18,13 @@ export function ymd(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 export function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
-function addMonths(d, n) { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; }
+/** + n mesiacov; keď taký deň v mesiaci nie je (31. 8. + 6), posledný deň mesiaca. */
+function addMonths(d, n) {
+  const x = new Date(d);
+  x.setMonth(x.getMonth() + n);
+  if (x.getDate() !== d.getDate()) x.setDate(0);
+  return x;
+}
 
 export function defaultSearch(today = new Date()) {
   return {

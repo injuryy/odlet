@@ -74,3 +74,8 @@ test('rollDates posunie dátum z minulosti na zajtra', async () => {
   assert.equal(r.dateTo, s.dateTo);
   assert.equal(rollDates(r, today), r); // nič sa nemení → ten istý objekt
 });
+
+test('šesť mesiacov od konca mesiaca nepretečie do ďalšieho', () => {
+  assert.equal(defaultSearch(new Date('2027-08-31T10:00:00')).dateTo, '2028-02-29');
+  assert.equal(defaultSearch(new Date('2026-12-31T10:00:00')).dateTo, '2027-06-30');
+});
