@@ -3,23 +3,33 @@ import { flightUrl, stayLinks } from './links.js';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fold = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
-const eur = n => new Intl.NumberFormat('sk-SK', { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 }).format(n) + ' €';
+const eur = n => new Intl.NumberFormat('sk-SK', { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 }).format(n) + '\u00a0€';
 const dayFmt = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const longFmt = new Intl.DateTimeFormat('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric' });
+const clock = new Intl.DateTimeFormat('sk-SK', { hour: '2-digit', minute: '2-digit' });
+const monthFmt = new Intl.DateTimeFormat('sk-SK', { month: 'long' });
 const asLocal = iso => new Date(iso.slice(0, 19));
 const time = iso => iso ? iso.slice(11, 16) : '';
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const nights = n => plural(n, 'noc', 'noci', 'nocí');
 
+// kód, názov, „z …“
 const ORIGINS = [
-  ['BTS', 'Bratislava'], ['KSC', 'Košice'], ['TAT', 'Poprad'], ['VIE', 'Viedeň'],
-  ['BUD', 'Budapešť'], ['KRK', 'Krakov'], ['KTW', 'Katovice'],
+  ['BTS', 'Bratislava', 'Bratislavy'], ['KSC', 'Košice', 'Košíc'], ['TAT', 'Poprad', 'Popradu'], ['VIE', 'Viedeň', 'Viedne'],
+  ['BUD', 'Budapešť', 'Budapešti'], ['KRK', 'Krakov', 'Krakova'], ['KTW', 'Katovice', 'Katovíc'],
 ];
-const STALE_HOURS = 24;
+const originName = o => ORIGINS.find(x => x[0] === o.origin.code)?.[1] ?? o.origin.citySk;
+const fromOrigin = o => 'z ' + (ORIGINS.find(x => x[0] === o.origin.code)?.[2] ?? o.origin.citySk);
+
+const STALE_HOURS = 24;      // cena letu staršia ako deň → upozorniť
+const OLD_SCAN_HOURS = 18;   // celé hľadanie je nezvyčajne staré
+const RELOAD_MINUTES = 10;   // po návrate na kartu prehliadača načítať nové dáta
 const MAX_PER_CITY = 2;
+const PAGE = matchMedia('(max-width: 720px)').matches ? 12 : 24;
 
 function ago(iso) {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -30,45 +40,127 @@ function ago(iso) {
   const d = Math.round(h / 24);
   return `pred ${d} ${d === 1 ? 'dňom' : 'dňami'}`;
 }
+const moment = iso => `${shortDate.format(new Date(iso))} o ${clock.format(new Date(iso))}`;
 
 /* ---------- Filtre (pamätajú sa v prehliadači) ---------- */
-const saved = JSON.parse(localStorage.getItem('odlet.web') || '{}');
+const NIGHTS = [2, 10];
+function readSaved() {
+  try { return JSON.parse(localStorage.getItem('odlet.web')) || {}; } catch { return {}; }
+}
+const saved = readSaved();
+const int = (v, min, max, d) => Number.isInteger(v) && v >= min && v <= max ? v : d;
 const F = {
-  origins: saved.origins ?? ORIGINS.map(o => o[0]),
-  adults: saved.adults ?? 1,
-  children: saved.children ?? 0,
+  origins: ORIGINS.map(o => o[0]).filter(c => Array.isArray(saved.origins) && saved.origins.includes(c)), // prázdne = všetky
+  adults: int(saved.adults, 1, 9, 1),
+  children: int(saved.children, 0, 9, 0),
   dateFrom: '', dateTo: '',
-  minNights: saved.minNights ?? 2,
-  maxNights: saved.maxNights ?? 10,
-  maxPrice: saved.maxPrice ?? null,
+  minNights: int(saved.minNights, 1, 30, NIGHTS[0]),
+  maxNights: int(saved.maxNights, 1, 30, NIGHTS[1]),
+  maxPrice: saved.maxPrice > 0 ? Number(saved.maxPrice) : null,
   dest: '',
 };
-const form = $('#filters');
-const save = () => localStorage.setItem('odlet.web', JSON.stringify({ origins: F.origins, adults: F.adults, children: F.children, minNights: F.minNights, maxNights: F.maxNights, maxPrice: F.maxPrice }));
+if (F.origins.length === ORIGINS.length) F.origins = [];
+let sort = ['price', 'date'].includes(saved.sort) ? saved.sort : 'best';
+let allDates = false;
+let limit = PAGE;
 
-function initFilters() {
-  $('#origins').innerHTML = ORIGINS.map(([c, n]) => `<button type="button" class="chip" data-code="${c}" aria-pressed="${F.origins.includes(c)}"><b>${c}</b>${n}</button>`).join('');
-  $('[data-field=adults] output').textContent = F.adults;
-  $('[data-field=children] output').textContent = F.children;
+const form = $('#filters');
+function save() {
+  const { origins, adults, children, minNights, maxNights, maxPrice } = F;
+  try { localStorage.setItem('odlet.web', JSON.stringify({ origins, adults, children, minNights, maxNights, maxPrice, sort })); } catch { /* súkromný režim */ }
+}
+
+const nightsChanged = () => F.minNights > NIGHTS[0] || F.maxNights < NIGHTS[1];
+const RESET = { origins: [], dateFrom: '', dateTo: '', minNights: NIGHTS[0], maxNights: NIGHTS[1], maxPrice: null, dest: '' };
+
+/** Prepíše formulár podľa F (po zmene z tlačidla, nie počas písania). */
+function fillForm() {
+  form.dateFrom.value = F.dateFrom;
+  form.dateTo.value = F.dateTo;
   form.minNights.value = F.minNights;
   form.maxNights.value = F.maxNights;
   form.maxPrice.value = F.maxPrice ?? '';
+  form.dest.value = F.dest;
+}
+function apply(patch) {
+  Object.assign(F, patch);
+  fillForm();
+  changed();
+}
+function changed() {
+  limit = PAGE;
+  save();
+  render();
+}
+
+function monthRange(key) {
+  const [y, m] = key.split('-').map(Number);
+  return { dateFrom: `${key}-01`, dateTo: ymd(new Date(y, m, 0)) };
+}
+const chip = (data, on, text, cls = '') => `<button type="button" class="chip ${cls}" ${data} aria-pressed="${on}">${text}</button>`;
+
+/** Prekreslí tlačidlá na mieste, aby klávesnica nestratila zameranie. */
+function setChips(el, html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  const old = [...el.children], fresh = [...tmp.children];
+  if (old.length !== fresh.length) { el.replaceChildren(...fresh); return; }
+  fresh.forEach((b, i) => {
+    for (const a of b.attributes) old[i].setAttribute(a.name, a.value);
+    if (old[i].innerHTML !== b.innerHTML) old[i].innerHTML = b.innerHTML;
+  });
+}
+
+function renderFilters() {
+  const count = code => D ? D.offers.filter(o => matches(o, { ...F, origins: [code] })).length : null;
+  setChips($('#origins'), chip('data-code=""', !F.origins.length, 'Všetky') + ORIGINS.map(([c, n]) => {
+    const k = count(c);
+    return chip(`data-code="${c}"`, F.origins.includes(c), `<b>${c}</b>${n}${k === null ? '<span class="n"></span>' : `<span class="n" aria-label="${plural(k, 'ponuka', 'ponuky', 'ponúk')}">${k}</span>`}`, k === 0 ? 'none' : '');
+  }).join(''));
+
+  const now = nowStr();
+  const months = D ? [...new Set(D.offers.filter(o => o.out.dep.slice(0, 16) > now).map(o => o.out.dep.slice(0, 7)))].sort() : [];
+  setChips($('#months'), chip('data-month=""', !F.dateFrom && !F.dateTo, 'Hocikedy') + months.map(k => {
+    const r = monthRange(k);
+    return chip(`data-month="${k}"`, F.dateFrom === r.dateFrom && F.dateTo === r.dateTo, monthFmt.format(asLocal(k + '-01T00:00:00')));
+  }).join(''));
+
+  for (const f of ['adults', 'children']) {
+    const st = $(`[data-field=${f}]`);
+    st.querySelector('output').textContent = F[f];
+    st.querySelector('[data-step="-1"]').disabled = F[f] <= (f === 'adults' ? 1 : 0);
+    st.querySelector('[data-step="1"]').disabled = F[f] >= 9;
+  }
+  // čo je nastavené v schovanej časti (telefón)
+  const customDates = (F.dateFrom || F.dateTo) && !$('#months [data-month]:not([data-month=""])[aria-pressed=true]');
+  const hidden = [customDates, F.dest, nightsChanged(), F.maxPrice, F.adults + F.children > 1].filter(Boolean).length;
+  $('#more-toggle').textContent = form.classList.contains('expanded') ? 'Menej filtrov' : 'Ďalšie filtre' + (hidden ? ` · nastavené ${hidden}` : '');
+  $('#reset').hidden = !(F.origins.length || F.dateFrom || F.dateTo || F.dest || F.maxPrice || nightsChanged());
 }
 
 $('#origins').addEventListener('click', e => {
   const b = e.target.closest('.chip');
   if (!b) return;
   const c = b.dataset.code;
-  F.origins = F.origins.includes(c) ? F.origins.filter(x => x !== c) : [...F.origins, c];
-  b.setAttribute('aria-pressed', F.origins.includes(c));
-  save(); render();
+  let next = !c ? [] : F.origins.includes(c) ? F.origins.filter(x => x !== c) : [...F.origins, c];
+  if (next.length === ORIGINS.length) next = [];
+  apply({ origins: next });
+});
+$('#months').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const on = b.getAttribute('aria-pressed') === 'true';
+  apply(b.dataset.month && !on ? monthRange(b.dataset.month) : { dateFrom: '', dateTo: '' });
+});
+$('#more-toggle').addEventListener('click', e => {
+  e.currentTarget.setAttribute('aria-expanded', form.classList.toggle('expanded'));
+  renderFilters();
 });
 $$('.stepper').forEach(st => st.addEventListener('click', e => {
   const b = e.target.closest('button[data-step]');
   if (!b) return;
   const f = st.dataset.field;
   F[f] = Math.max(f === 'adults' ? 1 : 0, Math.min(9, F[f] + Number(b.dataset.step)));
-  st.querySelector('output').textContent = F[f];
   save(); render();
 }));
 form.addEventListener('input', () => {
@@ -80,173 +172,370 @@ form.addEventListener('input', () => {
   const p = parseFloat(form.maxPrice.value);
   F.maxPrice = p > 0 ? p : null;
   F.dest = form.dest.value.trim();
-  save(); render();
+  changed();
 });
+form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+$('#sort').addEventListener('change', e => { sort = e.target.value; changed(); });
+$('#reset').addEventListener('click', () => { apply(RESET); $('#count').focus(); });
 
 /* ---------- Dáta ---------- */
 let D = null;
+let loadedAt = 0;
 
-function visibleOffers() {
+function nowStr() {
   const now = new Date();
-  const nowStr = `${ymd(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  const q = fold(F.dest);
-  const pax = F.adults + F.children;
-  const search = { adults: F.adults, children: F.children };
-  const perCity = new Map();
-  const list = [];
-  for (const raw of D.offers) {
-    const stale = now - new Date(raw.priceCheckedAt) > STALE_HOURS * 3600e3;
-    const tier = stale && raw.tier === 'super' ? 'good' : raw.tier;
-    const o = { ...raw, tier, stale };
-    if (o.out.dep.slice(0, 16) <= nowStr) continue;
-    if (!F.origins.includes(o.origin.code)) continue;
-    if (F.dateFrom && o.out.dep.slice(0, 10) < F.dateFrom) continue;
-    if (F.dateTo && o.out.dep.slice(0, 10) > F.dateTo) continue;
-    if (o.nights < Math.min(F.minNights, F.maxNights) || o.nights > Math.max(F.minNights, F.maxNights)) continue;
-    if (F.maxPrice && o.pricePerPerson > F.maxPrice) continue;
-    if (q && ![o.dest.city, o.dest.citySk, o.dest.countrySk, o.dest.code].some(v => fold(v).includes(q))) continue;
-    list.push(o);
-  }
-  const order = { super: 0, good: 1 };
-  list.sort((a, b) => order[a.tier] - order[b.tier] || (b.discountPct ?? -1) - (a.discountPct ?? -1) || a.pricePerPerson - b.pricePerPerson);
-  return list.filter(o => {
-    const n = perCity.get(o.dest.citySk) ?? 0;
-    if (n >= MAX_PER_CITY) return false;
-    perCity.set(o.dest.citySk, n + 1);
-    return true;
-  }).map(o => ({ ...o, total: Math.round(o.pricePerPerson * pax * 100) / 100, flightUrl: flightUrl(o, search), stay: stayLinks(o, search) }));
+  return `${ymd(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
+
+function matches(o, f) {
+  const day = o.out.dep.slice(0, 10);
+  const [from, to] = f.dateFrom && f.dateTo && f.dateFrom > f.dateTo ? [f.dateTo, f.dateFrom] : [f.dateFrom, f.dateTo];
+  if (o.out.dep.slice(0, 16) <= nowStr()) return false;
+  if (f.origins.length && !f.origins.includes(o.origin.code)) return false;
+  if (from && day < from) return false;
+  if (to && day > to) return false;
+  if (o.nights < Math.min(f.minNights, f.maxNights) || o.nights > Math.max(f.minNights, f.maxNights)) return false;
+  if (f.maxPrice && o.pricePerPerson > f.maxPrice) return false;
+  const q = fold(f.dest);
+  return !q || [o.dest.city, o.dest.citySk, o.dest.countrySk, o.dest.code].some(v => fold(v).includes(q));
+}
+
+/** Doplní ponuku o stav ceny, súčet a odkazy pre zvolený počet osôb. */
+function enrich(raw) {
+  const search = { adults: F.adults, children: F.children };
+  const stale = Date.now() - new Date(raw.priceCheckedAt) > STALE_HOURS * 3600e3;
+  return {
+    ...raw, stale, tier: stale && raw.tier === 'super' ? 'good' : raw.tier,
+    total: Math.round(raw.pricePerPerson * (F.adults + F.children) * 100) / 100,
+    flightUrl: flightUrl(raw, search), stay: stayLinks(raw, search),
+  };
+}
+
+const TIER = { super: 0, good: 1 };
+const byBest = (a, b) => TIER[a.tier] - TIER[b.tier] || (b.discountPct ?? -1) - (a.discountPct ?? -1) || a.pricePerPerson - b.pricePerPerson;
+const SORTS = {
+  best: byBest,
+  price: (a, b) => a.pricePerPerson - b.pricePerPerson || byBest(a, b),
+  date: (a, b) => a.out.dep.localeCompare(b.out.dep) || byBest(a, b),
+};
 
 function cardHtml(o, i) {
   const pct = o.discountPct ? `−${o.discountPct} %` : o.pricePerPerson <= 40 ? 'do 40 €' : '';
   const pax = F.adults + F.children;
   return `
-    <button type="button" class="card ${o.tier}" data-id="${esc(o.id)}" style="animation-delay:${Math.min(i, 20) * 25}ms">
+    <a class="card ${o.tier}" href="#let=${encodeURIComponent(o.id)}" data-id="${esc(o.id)}" style="animation-delay:${Math.min(i, 20) * 25}ms">
       <div class="card-body">
-        <div class="card-top"><span>${esc(o.origin.code)} → ${esc(o.dest.code)}</span><span class="pct">${pct}</span></div>
+        <div class="card-top"><span>${esc(fromOrigin(o))} · ${esc(o.origin.code)} → ${esc(o.dest.code)}</span><span class="pct">${pct}</span></div>
         <h3>${esc(o.dest.citySk)}</h3>
         <div class="country">${esc(o.dest.countrySk)}</div>
-        <div class="dates">${dayFmt.format(asLocal(o.out.dep))} – ${dayFmt.format(asLocal(o.back.dep))} · ${plural(o.nights, 'noc', 'noci', 'nocí')}</div>
+        <div class="dates">${dayFmt.format(asLocal(o.out.dep))} – ${dayFmt.format(asLocal(o.back.dep))} · ${nights(o.nights)}</div>
+        <div class="times">odlet ${time(o.out.dep)}, návrat ${time(o.back.dep)} · ${esc(o.airline)}</div>
       </div>
       <div>
         <div class="card-price">
-          <span class="was">${o.baseline && o.discountPct ? eur(Math.round(o.baseline)) : ''}</span>
+          <span class="was">${o.baseline && o.discountPct ? `bežne <s>${eur(Math.round(o.baseline))}</s>` : ''}</span>
           <span class="price">${eur(o.pricePerPerson)}<small>/ os.</small></span>
         </div>
         <div class="sub">
-          <span class="${o.stale ? 'old' : ''}">overené ${ago(o.priceCheckedAt)}</span>
-          <span>${pax > 1 ? `spolu ${eur(o.total)}` : esc(o.airline)}</span>
+          <span class="${o.stale ? 'old' : ''}">overené ${ago(o.priceCheckedAt)}${pax > 1 ? ` · spolu ${eur(o.total)}` : ''}</span>
+          <span class="go">Detail →</span>
         </div>
       </div>
-    </button>`;
+    </a>`;
 }
 
-let shown = [];
+/** Keď nič nesedí: ktorý jeden filter stačí uvoľniť a koľko ponúk pribudne. */
+function relaxations() {
+  return [
+    F.origins.length && ['Všetky letiská', { origins: [] }],
+    (F.dateFrom || F.dateTo) && ['Hocikedy', { dateFrom: '', dateTo: '' }],
+    F.dest && ['Kamkoľvek', { dest: '' }],
+    F.maxPrice && ['Bez limitu ceny', { maxPrice: null }],
+    nightsChanged() && ['Ľubovoľný počet nocí', { minNights: NIGHTS[0], maxNights: NIGHTS[1] }],
+  ].filter(Boolean)
+    .map(([label, patch]) => ({ label, patch, n: D.offers.filter(o => matches(o, { ...F, ...patch })).length }))
+    .filter(r => r.n > 0);
+}
+
+let intro = true;
+let options = [];
 function render() {
+  renderFilters();
   if (!D) return;
-  shown = visibleOffers();
   const el = $('#results');
-  if (!shown.length) {
-    el.innerHTML = `
+  const every = D.offers.filter(o => matches(o, F)).map(enrich).sort(SORTS[sort]);
+  const perCity = new Map();
+  const cities = new Set(every.map(o => o.dest.citySk)).size;
+  const list = allDates || cities <= 3 ? every : every.filter(o => {
+    const n = (perCity.get(o.dest.citySk) ?? 0) + 1;
+    perCity.set(o.dest.citySk, n);
+    return n <= MAX_PER_CITY;
+  });
+  $('#count').textContent = every.length
+    ? `${plural(every.length, 'ponuka', 'ponuky', 'ponúk')} do ${cities} ${cities === 1 ? 'mesta' : 'miest'}`
+    : 'Žiadna ponuka';
+
+  if (!every.length) {
+    options = relaxations();
+    const any = D.offers.some(o => matches(o, RESET));
+    el.innerHTML = any ? `
       <div class="empty">
         <h2>Pre tieto filtre nič výnimočné</h2>
-        <p>Skús viac letísk, širšie dátumy, iný počet nocí alebo vyšší rozpočet. Ponuky sa obnovujú každé 4 hodiny.</p>
+        <p>${options.length ? 'Skús uvoľniť jeden z filtrov:' : 'Skús viac letísk, širšie dátumy alebo vyšší rozpočet.'}</p>
+        <div class="btns">
+          ${options.map((r, i) => `<button type="button" class="btn ghost" data-relax="${i}">${r.label} (${r.n})</button>`).join('')}
+          <button type="button" class="btn ghost" data-relax="all">Zrušiť všetky filtre</button>
+        </div>
+      </div>` : `
+      <div class="empty">
+        <h2>Teraz tu nie je žiadna výnimočná ponuka</h2>
+        <p>Pri poslednom hľadaní (${moment(D.generatedAt)}) nebol žiadny let výrazne lacnejší ako bežne. Skús to neskôr dnes.</p>
       </div>`;
     return;
   }
-  const sup = shown.filter(o => o.tier === 'super');
-  const good = shown.filter(o => o.tier === 'good');
+
+  const page = list.slice(0, limit);
   let i = 0;
+  const grid = offers => `<div class="grid ${intro ? 'intro' : ''}">${offers.map(o => cardHtml(o, i++)).join('')}</div>`;
+  const total = t => list.filter(o => o.tier === t).length;
+  const sup = page.filter(o => o.tier === 'super');
+  const good = page.filter(o => o.tier === 'good');
+  const left = list.length - page.length;
+  const moreDates = every.length - list.length;
   el.innerHTML = [
-    sup.length && `
-      <div class="section-head"><h2><em>Super</em> ponuky</h2><p>Aspoň o 40 % lacnejšie ako bežne, alebo do 40 € tam aj späť</p></div>
-      <div class="grid">${sup.map(o => cardHtml(o, i++)).join('')}</div>`,
-    good.length && `
-      <div class="section-head"><h2>Dobré ponuky</h2><p>Aspoň o 20 % lacnejšie ako bežne</p></div>
-      <div class="grid">${good.map(o => cardHtml(o, i++)).join('')}</div>`,
+    sort !== 'best' && `<h2 class="sr">Ponuky</h2>${grid(page)}`,
+    sort === 'best' && sup.length && `
+      <div class="section-head"><h2><em>Super</em> ponuky<small>${total('super')}</small></h2><p>Aspoň o 40 % lacnejšie ako bežne, alebo do 40 € tam aj späť</p></div>
+      ${grid(sup)}`,
+    sort === 'best' && good.length && `
+      <div class="section-head"><h2>Dobré ponuky<small>${total('good')}</small></h2><p>Aspoň o 20 % lacnejšie ako bežne</p></div>
+      ${grid(good)}`,
+    (left > 0 || moreDates > 0 || allDates) && `
+      <div class="after">
+        ${left > 0 ? `<button type="button" class="btn ghost" data-more>Ukázať ďalšie (zostáva ${left})</button>` : ''}
+        ${moreDates > 0 ? `<button type="button" class="link" data-dates="1">Do každého mesta vidíš najviac ${MAX_PER_CITY} termíny. Ukázať všetkých ${every.length}</button>` : ''}
+        ${allDates ? `<button type="button" class="link" data-dates="">Ukázať najviac ${MAX_PER_CITY} termíny na mesto</button>` : ''}
+      </div>`,
   ].filter(Boolean).join('');
+  intro = false;
 }
 
+let opened = false; // detail otvorený kliknutím → zavretie sa vráti v histórii
+const plainClick = e => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 $('#results').addEventListener('click', e => {
-  const card = e.target.closest('.card');
-  if (card) openDetail(card.dataset.id);
+  const b = e.target.closest('button');
+  if (b?.dataset.relax) {
+    apply(b.dataset.relax === 'all' ? RESET : options[b.dataset.relax].patch);
+    $('#count').focus();
+  } else if (b && 'more' in b.dataset) {
+    const seen = new Set($$('.card').map(c => c.dataset.id));
+    limit += PAGE;
+    render();
+    $$('.card').find(c => !seen.has(c.dataset.id))?.focus({ preventScroll: true });
+  } else if (b && 'dates' in b.dataset) {
+    allDates = Boolean(b.dataset.dates);
+    limit = PAGE;
+    render();
+    $('#count').focus();
+  } else if (b && 'retry' in b.dataset) {
+    b.disabled = true;
+    b.textContent = 'Načítavam…';
+    load();
+  }
+});
+$('.view').addEventListener('click', e => {
+  const a = e.target.closest('a[data-id]');
+  if (a && plainClick(e)) opened = true;
 });
 
-/* ---------- Detail ---------- */
-let lastFocus = null;
-function openDetail(id) {
-  const o = shown.find(x => x.id === id);
-  if (!o) return;
+/* ---------- Detail (adresa #let=…, takže funguje tlačidlo Späť aj zdieľanie) ---------- */
+let lastId = null;
+function offerFromHash() {
+  if (!location.hash.startsWith('#let=')) return null;
+  try { return decodeURIComponent(location.hash.slice(5)); } catch { return ''; }
+}
+
+function syncDetail() {
+  const id = offerFromHash();
+  if (id === null) return hideDetail();
+  if (!D) return;
+  const raw = D.offers.find(x => x.id === id);
+  if (raw) return showDetail(enrich(raw));
+  history.replaceState(null, '', location.pathname + location.search);
+  opened = false;
+  hideDetail();
+  showNotice('Let z tohto odkazu už nie je medzi výhodnými ponukami – cena sa zmenila alebo termín prešiel. Pozri si aktuálne ponuky nižšie.');
+}
+
+function showDetail(o) {
   const pax = F.adults + F.children;
   const paxTxt = plural(F.adults, 'dospelý', 'dospelí', 'dospelých') + (F.children ? ', ' + plural(F.children, 'dieťa', 'deti', 'detí') : '');
-  const leg = (label, l, from, to) => `
+  const from = originName(o), to = o.dest.citySk;
+  const gone = o.out.dep.slice(0, 16) <= nowStr();
+  const leg = (label, l, a, b) => `
     <div class="leg-head"><span>${label}</span><span>${esc(longFmt.format(asLocal(l.dep)))}${l.flightNo ? ' · ' + esc(l.flightNo) : ''}</span></div>
     <div class="leg">
-      <div><div class="t">${time(l.dep)}</div><div class="c">${esc(from)}</div></div>
+      <div><div class="t">${time(l.dep)}</div><div class="c">${esc(a)}</div></div>
       <div class="mid"><i></i>${esc(o.airline)}</div>
-      <div class="r"><div class="t">${l.arr ? time(l.arr) : '—'}</div><div class="c">${esc(to)}</div></div>
+      <div class="r"><div class="t">${l.arr ? time(l.arr) : '—'}${l.arr && l.arr.slice(0, 10) > l.dep.slice(0, 10) ? '<span class="plus">ďalší deň</span>' : ''}</div><div class="c">${esc(b)}</div></div>
     </div>`;
+  const shop = o.flightUrl ? new URL(o.flightUrl).hostname.replace(/^www\./, '') : '';
+  const others = D.offers.filter(x => x.id !== o.id && x.dest.citySk === to && matches(x, { ...F, dest: '' }))
+    .sort(SORTS.price).slice(0, 5);
   const d = $('#drawer');
   d.innerHTML = `
     <button class="close" type="button" aria-label="Zavrieť">✕</button>
     <div class="d-route">${esc(o.origin.code)} → ${esc(o.dest.code)} · ${esc(o.airline.toUpperCase())}</div>
-    <h2 class="d-city">${esc(o.dest.citySk)}</h2>
-    <div class="d-country">${esc(o.dest.countrySk)} · z ${esc(o.origin.citySk)}</div>
+    <h2 class="d-city" id="d-city">${esc(to)}</h2>
+    <div class="d-country">${esc(o.dest.countrySk)} · ${esc(fromOrigin(o))}</div>
     <span class="d-badge ${o.tier}">${o.tier === 'super' ? 'Super ponuka' : 'Dobrá ponuka'}${o.discountPct ? ` · o ${o.discountPct} % lacnejšie ako bežne` : ''}</span>
     <div class="d-sec">
-      <h4>Lety · ${plural(o.nights, 'noc', 'noci', 'nocí')}</h4>
-      ${leg('Tam', o.out, o.origin.citySk, o.dest.citySk)}
+      <h3>Lety · ${nights(o.nights)}</h3>
+      ${leg('Tam', o.out, from, to)}
       <div style="height:14px"></div>
-      ${leg('Späť', o.back, o.dest.citySk, o.origin.citySk)}
+      ${leg('Späť', o.back, to, from)}
     </div>
     <div class="d-sec">
-      <h4>Cena tam aj späť</h4>
+      <h3>Cena tam aj späť</h3>
       <div class="d-price">
         <span class="muted">Za osobu${o.baseline && o.discountPct ? ` · bežne <s>${eur(Math.round(o.baseline))}</s>` : ''}</span><span>${eur(o.pricePerPerson)}</span>
         <span class="muted">Spolu · ${esc(paxTxt)}</span><span class="big">${eur(o.total)}</span>
       </div>
-      <p class="note">Cena overená ${ago(o.priceCheckedAt)}${o.stale ? ' – môže byť už iná' : ''}. Aerolinky uvádzajú najnižšiu cenu za 1 osobu${pax > 1 ? '; presnú cenu pre všetkých potvrdí stránka aerolinky' : ''}. Bez batožiny do podpalubia.</p>
-      <div class="d-actions">${o.flightUrl ? `<a class="btn gold" href="${esc(o.flightUrl)}" target="_blank" rel="noopener nofollow">Kúpiť let</a>` : ''}</div>
+      <p class="note">Cena overená ${moment(o.priceCheckedAt)} (${ago(o.priceCheckedAt)})${o.stale ? ' – môže byť už iná' : ''}. Je to najnižšia cena za 1 osobu bez batožiny do podpalubia${pax > 1 ? '; presnú cenu pre všetkých potvrdí stránka predajcu' : ''}.${o.baseline && o.discountPct ? ' „Bežne“ je stredná cena letov na tejto trase (pri málo dátach do tohto cieľa), ktoré Odlet doteraz videl, v rôznych termínoch.' : ''}</p>
+    </div>
+    <div class="buy">
+      <div><b>${eur(o.total)}</b><span>${pax > 1 ? `spolu za ${pax}` : 'za osobu'}</span><span>overené ${ago(o.priceCheckedAt)}</span></div>
+      ${gone ? '<span>Tento let už odletel.</span>' : o.flightUrl ? `<a class="btn gold" href="${esc(o.flightUrl)}" target="_blank" rel="noopener nofollow" aria-label="Kúpiť na ${esc(shop)}, nová karta">Kúpiť na ${esc(shop)}</a>` : '<span>Let nájdeš na stránke aerolinky.</span>'}
     </div>
     <div class="d-sec">
-      <h4>Ubytovanie · ${shortDate.format(asLocal(o.out.dep))} – ${shortDate.format(asLocal(o.back.dep))}, ${esc(paxTxt)}</h4>
+      <h3>Ubytovanie · ${shortDate.format(asLocal(o.out.dep))} – ${shortDate.format(asLocal(o.back.dep))}, ${esc(paxTxt)}</h3>
       <div class="stay">
-        <a href="${esc(o.stay.booking)}" target="_blank" rel="noopener nofollow"><div><b>Booking.com</b><span>Hotely, apartmány a vily v meste ${esc(o.dest.citySk)}</span></div><span class="arr">→</span></a>
-        <a href="${esc(o.stay.airbnb)}" target="_blank" rel="noopener nofollow"><div><b>Airbnb</b><span>Celé byty, domy a vily od miestnych</span></div><span class="arr">→</span></a>
-        <a href="${esc(o.stay.google)}" target="_blank" rel="noopener nofollow"><div><b>Google Hotels</b><span>Porovnanie cien naprieč stránkami</span></div><span class="arr">→</span></a>
+        <a href="${esc(o.stay.booking)}" target="_blank" rel="noopener nofollow"><div><b>Booking.com</b><span>Hotely, apartmány a vily v meste ${esc(to)}</span></div><span class="arr" aria-hidden="true">→</span></a>
+        <a href="${esc(o.stay.airbnb)}" target="_blank" rel="noopener nofollow"><div><b>Airbnb</b><span>Celé byty, domy a vily od miestnych</span></div><span class="arr" aria-hidden="true">→</span></a>
+        <a href="${esc(o.stay.google)}" target="_blank" rel="noopener nofollow"><div><b>Google Hotels</b><span>Porovnanie cien naprieč stránkami</span></div><span class="arr" aria-hidden="true">→</span></a>
       </div>
       <p class="note">Otvorí sa stránka s vyplneným mestom, dátumami a počtom osôb.</p>
-    </div>`;
-  lastFocus = document.activeElement;
+    </div>
+    ${others.length ? `
+    <div class="d-sec">
+      <h3>Ďalšie termíny · ${esc(to)}</h3>
+      <ul class="others">${others.map(x => `<li><a href="#let=${encodeURIComponent(x.id)}" data-id="${esc(x.id)}"><span>${dayFmt.format(asLocal(x.out.dep))} – ${dayFmt.format(asLocal(x.back.dep))}<small>${esc(fromOrigin(x))} · ${nights(x.nights)} · overené ${ago(x.priceCheckedAt)}</small></span><b>${eur(x.pricePerPerson)}</b></a></li>`).join('')}</ul>
+    </div>` : ''}
+    <div class="d-sec"><button type="button" class="btn ghost" id="share">Zdieľať tento let</button></div>`;
+  d.querySelector('.close').addEventListener('click', closeDetail);
+  d.querySelector('#share').addEventListener('click', e => share(o, e.currentTarget));
+  lastId = o.id;
+  d.scrollTop = 0;
   $('#scrim').hidden = false;
   d.setAttribute('aria-hidden', 'false');
-  requestAnimationFrame(() => { d.classList.add('open'); d.focus(); });
-  d.querySelector('.close').addEventListener('click', closeDetail);
+  d.classList.add('open');
+  document.documentElement.classList.add('locked');
+  setBehind(true);
+  d.focus();
 }
-function closeDetail() {
+function setBehind(inert) {
+  for (const el of [$('.skip'), $('.top'), $('.view')]) el.inert = inert;
+}
+function hideDetail() {
   const d = $('#drawer');
+  if (!d.classList.contains('open')) return;
   d.classList.remove('open');
   d.setAttribute('aria-hidden', 'true');
   $('#scrim').hidden = true;
-  lastFocus?.focus?.();
+  document.documentElement.classList.remove('locked');
+  setBehind(false);
+  ($$('#results .card').find(c => c.dataset.id === lastId) ?? $('#count')).focus({ preventScroll: true });
 }
-$('#scrim').addEventListener('click', closeDetail);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
-
-/* ---------- Štart ---------- */
-async function load() {
+function closeDetail() {
+  if (offerFromHash() === null) return hideDetail();
+  if (opened) { opened = false; history.back(); return; }
+  history.replaceState(null, '', location.pathname + location.search);
+  hideDetail();
+}
+async function share(o, btn) {
+  const text = `${o.dest.citySk} ${fromOrigin(o)}, ${shortDate.format(asLocal(o.out.dep))} – ${shortDate.format(asLocal(o.back.dep))} za ${eur(o.pricePerPerson)} na osobu (cena overená ${moment(o.priceCheckedAt)})`;
+  const url = location.href;
   try {
-    const r = await fetch(`deals.json?t=${Math.floor(Date.now() / 600000)}`);
-    if (!r.ok) throw new Error(r.status);
-    D = await r.json();
-    $('#updated').innerHTML = `<span class="dot"></span>Aktualizované ${ago(D.generatedAt)}`;
-    const n = $('#notice');
-    n.hidden = !D.errors?.length;
-    if (D.errors?.length) n.textContent = 'Pri poslednej aktualizácii niektoré aerolinky neodpovedali – ponuky môžu byť staršie.';
-    render();
-  } catch {
-    $('#results').innerHTML = '<div class="empty"><h2>Ponuky sa nepodarilo načítať</h2><p>Skús obnoviť stránku o chvíľu.</p></div>';
+    if (navigator.share) return await navigator.share({ title: 'Odlet', text, url });
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    btn.textContent = 'Odkaz skopírovaný';
+  } catch (e) {
+    if (e.name !== 'AbortError') btn.textContent = 'Skopíruj adresu z prehliadača';
   }
 }
-initFilters();
+$('#drawer').addEventListener('click', e => {
+  const a = e.target.closest('a[data-id]');
+  if (!a || !plainClick(e)) return;
+  e.preventDefault(); // nahradiť, nie pridať do histórie – Späť potom vedie na zoznam
+  location.replace(a.getAttribute('href'));
+});
+$('#scrim').addEventListener('click', closeDetail);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeDetail(); });
+addEventListener('hashchange', syncDetail);
+
+/* ---------- Štart ---------- */
+function showNotice(text) {
+  const n = $('#notice');
+  n.textContent = text;
+  n.hidden = !text;
+}
+
+function renderFreshness() {
+  if (!D) return;
+  const old = Date.now() - new Date(D.generatedAt) > OLD_SCAN_HOURS * 3600e3;
+  const u = $('#updated');
+  u.innerHTML = `<span class="dot"></span>Aktualizované ${ago(D.generatedAt)}`;
+  u.title = `Posledné hľadanie: ${moment(D.generatedAt)}`;
+  u.classList.toggle('old', old);
+  return old;
+}
+
+/** Jednorazové časti stránky, ktoré závisia len od dát. */
+function renderStatic() {
+  const old = renderFreshness();
+  showNotice(old ? `Posledné hľadanie prebehlo ${moment(D.generatedAt)}. Ceny sa odvtedy mohli zmeniť, over si ich u predajcu.`
+    : D.errors?.length ? 'Pri poslednej aktualizácii niektoré aerolinky neodpovedali – ponuky môžu byť staršie.' : '');
+
+  const now = nowStr();
+  const future = D.offers.filter(o => o.out.dep.slice(0, 16) > now).sort(SORTS.price);
+  const names = new Set(future.flatMap(o => [o.dest.citySk, o.dest.countrySk]));
+  $('#dests').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'sk')).map(n => `<option value="${esc(n)}">`).join('');
+
+  const best = new Map();
+  for (const o of future) if (!best.has(o.dest.citySk)) best.set(o.dest.citySk, o);
+  if (best.size) $('#cheapest').innerHTML = [...best.values()].slice(0, 40).map(o =>
+    `<li><a href="#let=${encodeURIComponent(o.id)}" data-id="${esc(o.id)}"><span><b>${esc(o.dest.citySk)}</b> ${esc(fromOrigin(o))}</span><span class="p">od ${eur(o.pricePerPerson)}</span></a></li>`).join('');
+
+  const airlines = [...new Set(future.map(o => o.airline))].sort();
+  $('#airlines').hidden = !airlines.length;
+  $('#airlines').textContent = `V aktuálnych ponukách sú lety týchto aerolínií: ${airlines.join(', ')}. Iné aerolinky môžu mať na tej istej trase nižšiu cenu.`;
+  form.dateFrom.min = form.dateTo.min = ymd(new Date());
+}
+
+async function load() {
+  try {
+    const r = await fetch(`deals.json?t=${Math.floor(Date.now() / 600000)}`, { signal: AbortSignal.timeout?.(20000) });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if (!Array.isArray(data?.offers)) throw new Error('neplatné dáta');
+    const first = !D;
+    D = data;
+    loadedAt = Date.now();
+    renderStatic();
+    render();
+    if (first) syncDetail();
+  } catch {
+    if (D) return; // staré ponuky ostávajú aj s časom overenia
+    $('#count').textContent = 'Ponuky nie sú k dispozícii';
+    $('#results').innerHTML = `<div class="empty"><h2>Ponuky sa nepodarilo načítať</h2><p>${navigator.onLine === false ? 'Vyzerá to, že si bez internetu.' : 'Skús to o chvíľu znova.'} Najlacnejšie lety z posledného hľadania sú v zozname nižšie.</p><div class="btns"><button type="button" class="btn ghost" data-retry>Skúsiť znova</button></div></div>`;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !D || $('#drawer').classList.contains('open')) return;
+  if (Date.now() - loadedAt > RELOAD_MINUTES * 60e3) load();
+});
+
+$('#sort').value = sort;
+fillForm();
+renderFilters();
 load();
