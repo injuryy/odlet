@@ -24,9 +24,13 @@ export function addToHistory(history, offers, now = new Date()) {
   return h;
 }
 
-export async function readJson(dir, name, fallback) {
+/** strict: chýbajúci súbor → fallback, ale poškodený je chyba (aby sa neprepísal prázdnym). */
+export async function readJson(dir, name, fallback, { strict = false } = {}) {
   try { return JSON.parse(await readFile(join(dir, name), 'utf8')); }
-  catch { return fallback; }
+  catch (e) {
+    if (strict && e.code !== 'ENOENT') throw new Error(`${name}: ${e.message}`);
+    return fallback;
+  }
 }
 
 /** Zápis cez dočasný súbor, aby sa pri páde nepoškodil. */

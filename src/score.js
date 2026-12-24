@@ -15,6 +15,12 @@ export function median(nums) {
 
 const TIER_ORDER = { super: 0, good: 1, normal: 2 };
 
+/** Zoradenie: super, dobré, bežné; v rámci toho väčšia zľava a nižšia cena. */
+export const byValue = (a, b) =>
+  TIER_ORDER[a.tier] - TIER_ORDER[b.tier] ||
+  (b.discountPct ?? -1) - (a.discountPct ?? -1) ||
+  a.pricePerPerson - b.pricePerPerson;
+
 /**
  * Ohodnotí ponuky voči bežnej cene. Bežná cena = medián z histórie trasy a cien
  * tej trasy v aktuálnom skene; pri málo dátach medián cien do toho istého cieľa.
@@ -54,8 +60,5 @@ export function scoreOffers(offers, history, now = new Date()) {
     return { ...o, baseline: baseline === null ? null : Math.round(baseline * 100) / 100, discountPct, tier, stale };
   });
 
-  return scored.sort((a, b) =>
-    TIER_ORDER[a.tier] - TIER_ORDER[b.tier] ||
-    (b.discountPct ?? -1) - (a.discountPct ?? -1) ||
-    a.pricePerPerson - b.pricePerPerson);
+  return scored.sort(byValue);
 }

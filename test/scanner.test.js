@@ -100,3 +100,13 @@ test('keď zlyhajú všetky zdroje, ostanú posledné dobré výsledky', async (
   assert.equal(r.finishedAt, first.finishedAt);
   assert.match(r.errors[0], /429/);
 });
+
+test('keď zlyhá len časť hľadania, jej minulé ponuky ostanú', async () => {
+  let r = { offers: [offer('CIA', 25)], errors: [] };
+  const sc = createScanner({ dataDir: await tmp(), sources: [{ name: 'Ryanair', run: async () => r }], now });
+  await sc.scan(defaultSearch(now()));
+  const vie = { ...offer('MXP', 30), id: 'ryanair:VIE-MXP:2027-01-10:2027-01-14', origin: { code: 'VIE', city: 'Vienna' } };
+  r = { offers: [vie], errors: ['x'], failed: [{ source: 'ryanair', origin: 'BTS', from: '2027-01-01', to: '2027-01-31' }] };
+  const second = await sc.scan(defaultSearch(now()));
+  assert.deepEqual(second.offers.map(o => o.dest.code).sort(), ['CIA', 'MXP']);
+});

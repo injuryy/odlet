@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { defaultSearch } from '../src/settings.js';
 import { fetchRyanair } from '../src/sources/ryanair.js';
 import { fetchTravelpayouts } from '../src/sources/travelpayouts.js';
-import { scoreOffers } from '../src/score.js';
-import { addToHistory, loadHistory, saveHistory, readJson, writeJson } from '../src/history.js';
+import { buildDeals } from '../src/deals.js';
+import { saveHistory, readJson, writeJson } from '../src/history.js';
 import { cityInSlovak, countryInSlovak } from '../src/names.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +27,7 @@ async function scan(now) {
     fetchRyanair(search, { onProgress: p => { if (Math.round(p * 100) % 25 === 0) log(`Ryanair ${Math.round(p * 100)} %`); } }),
     fetchTravelpayouts(search, { token: process.env.TRAVELPAYOUTS_TOKEN, dataDir: DATA }),
   ]);
-  return { offers: parts.flatMap(p => p.offers), errors: parts.flatMap(p => p.errors) };
+  return { offers: parts.flatMap(p => p.offers), errors: parts.flatMap(p => p.errors), failed: parts.flatMap(p => p.failed ?? []) };
 }
 
 function toPublic(o) {
@@ -55,26 +55,21 @@ function seoList(offers) {
 async function main() {
   const now = new Date();
   await mkdir(OUT, { recursive: true });
-  const prev = await readJson(DATA, 'deals.json', null);
-  // --no-scan: len poskladá stránku z posledných dát (na úpravy vzhľadu)
-  let { offers, errors } = process.argv.includes('--no-scan') && prev ? { offers: [], errors: [] } : await scan(now);
+  const prev = await readJson(DATA, 'deals.json', null, { strict: true });
   let deals;
-  if (!offers.length && prev) {
-    console.warn('Žiadne ponuky (zdroje zlyhali) – nechávam predchádzajúce.', errors);
-    deals = { ...prev, errors };
+  // --no-scan: len poskladá stránku z posledných dát (na úpravy vzhľadu), site-data nemení
+  if (process.argv.includes('--no-scan') && prev) {
+    deals = prev;
   } else {
-    const history = await loadHistory(DATA);
-    const scored = scoreOffers(offers, history, now);
-    await saveHistory(DATA, addToHistory(history, offers, now));
-    deals = {
-      generatedAt: now.toISOString(),
-      nextUpdateAt: new Date(now.getTime() + UPDATE_HOURS * 3600e3).toISOString(),
-      totalFound: scored.length,
-      errors,
-      offers: scored.filter(o => o.tier !== 'normal').map(toPublic),
-    };
+    const history = await readJson(DATA, 'history.json', {}, { strict: true });
+    const built = buildDeals({ prev, scan: await scan(now), history, now, updateHours: UPDATE_HOURS, toPublic });
+    deals = built.deals;
+    if (built.history) await saveHistory(DATA, built.history);
+    else console.warn('Žiadne nové ponuky – nechávam predchádzajúce.');
+    // v GitHub Actions sa ukáže ako upozornenie pri behu
+    for (const e of deals.errors) console.warn(`::warning::${e}`);
+    await writeJson(DATA, 'deals.json', deals);
   }
-  await writeJson(DATA, 'deals.json', deals);
   await writeFile(join(OUT, 'deals.json'), JSON.stringify(deals));
 
   // statické súbory
@@ -101,7 +96,7 @@ async function main() {
   await writeFile(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`);
   await writeFile(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE_URL}</loc><lastmod>${deals.generatedAt.slice(0, 10)}</lastmod><changefreq>hourly</changefreq></url></urlset>\n`);
   await writeFile(join(OUT, '.nojekyll'), '');
-  console.log(`Hotovo: ${deals.offers.length} výhodných z ${deals.totalFound} letov, chyby: ${errors.length}`);
+  console.log(`Hotovo: ${deals.offers.length} výhodných z ${deals.totalFound} letov, chyby: ${deals.errors.length}`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

@@ -1,4 +1,5 @@
-import { scoreOffers } from './score.js';
+import { scoreOffers, byValue } from './score.js';
+import { keepFailed } from './deals.js';
 import { addToHistory, loadHistory, saveHistory, readJson, writeJson } from './history.js';
 
 /**
@@ -23,6 +24,7 @@ export function createScanner({ dataDir, sources, now = () => new Date() }) {
     await ready;
     const errors = [];
     const offers = [];
+    const failed = [];
     const parts = sources.map(() => 0);
     try {
       await Promise.all(sources.map(async (src, i) => {
@@ -30,6 +32,7 @@ export function createScanner({ dataDir, sources, now = () => new Date() }) {
           const r = await src.run(search, { onProgress: p => { parts[i] = p; progress = parts.reduce((a, b) => a + b, 0) / parts.length; } });
           offers.push(...r.offers);
           errors.push(...r.errors);
+          failed.push(...(r.failed ?? []));
         } catch (e) {
           errors.push(`${src.name}: ${e.message}`);
         }
@@ -52,8 +55,14 @@ export function createScanner({ dataDir, sources, now = () => new Date() }) {
       for (const id of supers) seen.add(id);
       await writeJson(dataDir, 'seen.json', [...seen].slice(-5000));
 
+      // zlyhala len časť hľadania → z nej ostanú minulé ponuky s pôvodným časom overenia
+      const ids = new Set(offers.map(o => o.id));
+      const kept = lastResult?.searchKey === searchKey(search)
+        ? keepFailed({ prevOffers: lastResult.offers, prevTime: lastResult.finishedAt, failed, now: t }).filter(o => !ids.has(o.id))
+        : [];
+
       lastResult = {
-        offers: scored, newSuper, errors, finishedAt: t.toISOString(),
+        offers: [...scored, ...kept].sort(byValue), newSuper, errors, finishedAt: t.toISOString(),
         searchKey: searchKey(search),
       };
       await writeJson(dataDir, 'last.json', lastResult);
