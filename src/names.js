@@ -14,7 +14,7 @@ const CITY_SK = {
   Paphos: 'Pafos', Larnaca: 'Larnaka', Malta: 'Malta', Valletta: 'Malta',
   Brussels: 'Brusel', Charleroi: 'Brusel (Charleroi)', Amsterdam: 'Amsterdam', Eindhoven: 'Eindhoven',
   Copenhagen: 'Kodaň', Stockholm: 'Štokholm', Oslo: 'Oslo', Helsinki: 'Helsinki', Reykjavik: 'Reykjavík',
-  Berlin: 'Berlín', Munich: 'Mníchov', Hamburg: 'Hamburg', Frankfurt: 'Frankfurt', Cologne: 'Kolín',
+  Berlin: 'Berlín', Munich: 'Mníchov', Hamburg: 'Hamburg', Frankfurt: 'Frankfurt', Cologne: 'Kolín nad Rýnom',
   Dusseldorf: 'Düsseldorf', Vienna: 'Viedeň', Prague: 'Praha', Warsaw: 'Varšava', Krakow: 'Krakov',
   Gdansk: 'Gdansk', Budapest: 'Budapešť', Bratislava: 'Bratislava', Zagreb: 'Záhreb', Split: 'Split',
   Dubrovnik: 'Dubrovník', Zadar: 'Zadar', Pula: 'Pula', Podgorica: 'Podgorica', Tirana: 'Tirana',

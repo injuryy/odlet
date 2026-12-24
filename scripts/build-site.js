@@ -10,6 +10,9 @@ import { buildDeals } from '../src/deals.js';
 import { saveHistory, readJson, writeJson } from '../src/history.js';
 import { cityInSlovak, countryInSlovak } from '../src/names.js';
 
+// 2. pád miest odletu pre zoznam vo vyhľadávačoch („z Krakova“)
+const Z_MESTA = { BTS: 'Bratislavy', KSC: 'Košíc', TAT: 'Popradu', VIE: 'Viedne', BUD: 'Budapešti', KRK: 'Krakova', KTW: 'Katovíc' };
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'site');
 const DATA = join(ROOT, 'site-data'); // história cien sa commituje do repozitára
@@ -49,7 +52,7 @@ function seoList(offers) {
     if (!best.has(k) || o.pricePerPerson < best.get(k).pricePerPerson) best.set(k, o);
   }
   const rows = [...best.values()].sort((a, b) => a.pricePerPerson - b.pricePerPerson).slice(0, 40);
-  return rows.map(o => `<li><b>${esc(o.dest.citySk)}</b> (${esc(o.dest.countrySk)}) z ${esc(o.origin.citySk)} – spiatočná letenka od ${o.pricePerPerson.toFixed(2).replace('.', ',')} €</li>`).join('\n          ');
+  return rows.map(o => `<li><b>${esc(o.dest.citySk)}</b> (${esc(o.dest.countrySk)}) z ${esc(Z_MESTA[o.origin.code] || o.origin.citySk)} – spiatočná letenka od ${o.pricePerPerson.toFixed(2).replace('.', ',')} €</li>`).join('\n          ');
 }
 
 async function main() {
