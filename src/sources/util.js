@@ -31,7 +31,7 @@ export async function politeFetchJson(url, { fetch = globalThis.fetch, timeoutMs
     headers: { 'User-Agent': UA, Accept: 'application/json', ...headers },
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
   return res.json();
 }
 

@@ -12,6 +12,8 @@ export function parseRyanair(json, origin) {
       const ob = f.outbound, ib = f.inbound;
       const price = f.summary?.price?.value ?? (ob.price.value + ib.price.value);
       if (!(price > 0)) continue;
+      const currency = f.summary?.price?.currencyCode ?? ob.price.currencyCode ?? 'EUR';
+      if (currency !== 'EUR') continue; // inú menu by stránka ukázala ako eurá
       const checked = Math.min(ob.priceUpdated || Date.now(), ib.priceUpdated || Date.now());
       const dest = place(ob.arrivalAirport);
       out.push({
@@ -24,7 +26,7 @@ export function parseRyanair(json, origin) {
         back: { dep: ib.departureDate, arr: ib.arrivalDate ?? null, flightNo: ib.flightNumber ?? null },
         nights: nightsBetween(ob.departureDate, ib.departureDate),
         pricePerPerson: round2(price),
-        currency: f.summary?.price?.currencyCode || 'EUR',
+        currency,
         priceCheckedAt: new Date(checked).toISOString(),
         bookUrl: null,
       });
@@ -37,11 +39,14 @@ export function parseRyanair(json, origin) {
 export async function fetchRyanair(search, { fetch = globalThis.fetch, sleep = realSleep, onProgress } = {}) {
   const offers = [];
   const errors = [];
+  const failed = []; // čo sa nepodarilo prečítať – volajúci si vie nechať staršie ponuky
+  let blocked = false;
   const windows = monthWindows(search.dateFrom, search.dateTo);
   const total = search.origins.length * windows.length;
   let n = 0;
   for (const origin of search.origins) {
     for (const w of windows) {
+      if (blocked) { failed.push({ source: 'ryanair', origin, ...w }); continue; }
       if (n > 0) await sleep(PAUSE_MS);
       n++;
       const q = new URLSearchParams({
@@ -60,10 +65,16 @@ export async function fetchRyanair(search, { fetch = globalThis.fetch, sleep = r
         offers.push(...parseRyanair(json, origin));
       } catch (e) {
         errors.push(`Ryanair (${origin}, ${w.from.slice(0, 7)}): ${e.message}`);
+        failed.push({ source: 'ryanair', origin, ...w });
+        // server nás odmieta → v tomto skene už ďalšie požiadavky neposielaj
+        if (e.status === 429 || e.status === 403) {
+          blocked = true;
+          errors.push('Ryanair: zvyšok hľadania vynechaný.');
+        }
       }
       onProgress?.(n / total);
     }
   }
   const ok = dedupe(offers).filter(o => o.nights >= search.minNights && o.nights <= search.maxNights);
-  return { offers: ok, errors };
+  return { offers: ok, errors, failed };
 }

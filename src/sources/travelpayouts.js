@@ -58,11 +58,18 @@ export async function fetchTravelpayouts(search, { fetch = globalThis.fetch, sle
   if (!token) return { offers: [], errors: [] };
   const errors = [];
   const offers = [];
+  const failed = [];
+  const windows = monthWindows(search.dateFrom, search.dateTo);
   try { cities ??= await loadCities(dataDir, { fetch }); }
-  catch (e) { return { offers: [], errors: [`Travelpayouts (zoznam miest): ${e.message}`] }; }
+  catch (e) {
+    return {
+      offers: [], errors: [`Travelpayouts (zoznam miest): ${e.message}`],
+      failed: search.origins.flatMap(origin => windows.map(w => ({ source: 'travelpayouts', origin, ...w }))),
+    };
+  }
   let n = 0;
   for (const origin of search.origins) {
-    for (const w of monthWindows(search.dateFrom, search.dateTo)) {
+    for (const w of windows) {
       if (n++ > 0) await sleep(PAUSE_MS);
       const q = new URLSearchParams({
         origin, departure_at: w.from.slice(0, 7), one_way: 'false', direct: 'true',
@@ -73,11 +80,12 @@ export async function fetchTravelpayouts(search, { fetch = globalThis.fetch, sle
         offers.push(...parseTravelpayouts(json, cities, now));
       } catch (e) {
         errors.push(`Travelpayouts (${origin}, ${w.from.slice(0, 7)}): ${e.message}`);
+        failed.push({ source: 'travelpayouts', origin, ...w });
       }
     }
   }
   const ok = dedupe(offers).filter(o =>
     o.nights >= search.minNights && o.nights <= search.maxNights &&
     o.out.dep.slice(0, 10) >= search.dateFrom && o.out.dep.slice(0, 10) <= search.dateTo);
-  return { offers: ok, errors };
+  return { offers: ok, errors, failed };
 }

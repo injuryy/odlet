@@ -88,3 +88,27 @@ test('zmenený formát odpovede je chyba, nie ticho', async () => {
   assert.equal(offers.length, 0);
   assert.match(errors[0], /formát/);
 });
+
+test('po odmietnutí (429/403) sa už ďalšie požiadavky neposielajú', async () => {
+  for (const status of [429, 403]) {
+    let calls = 0;
+    const fetch = async () => { calls++; return { ok: false, status, json: async () => ({}) }; };
+    const { errors, failed } = await fetchRyanair(search, { fetch, sleep: async () => {} });
+    assert.equal(calls, 1);
+    assert.match(errors[0], new RegExp(status));
+    assert.equal(failed.length, 4); // celé hľadanie je označené ako neprečítané
+  }
+});
+
+test('fetchRyanair povie, ktoré letisko a mesiac zlyhali', async () => {
+  let n = 0;
+  const fetch = async () => { if (++n === 2) throw new Error('timeout'); return { ok: true, status: 200, json: async () => fixture }; };
+  const { failed } = await fetchRyanair(search, { fetch, sleep: async () => {} });
+  assert.deepEqual(failed, [{ source: 'ryanair', origin: 'BTS', from: '2027-02-01', to: '2027-02-20' }]);
+});
+
+test('cena v inej mene sa nevydáva za eurá', () => {
+  const json = structuredClone(fixture);
+  json.fares[0].summary.price.currencyCode = 'PLN';
+  assert.equal(parseRyanair(json, 'BTS').length, fixture.fares.length - 1);
+});
