@@ -135,8 +135,42 @@ function renderFilters() {
   const customDates = (F.dateFrom || F.dateTo) && !$('#months [data-month]:not([data-month=""])[aria-pressed=true]');
   const hidden = [customDates, F.dest, nightsChanged(), F.maxPrice, F.adults + F.children > 1].filter(Boolean).length;
   $('#more-toggle').textContent = form.classList.contains('expanded') ? 'Menej filtrov' : 'Ďalšie filtre' + (hidden ? ` · nastavené ${hidden}` : '');
-  $('#reset').hidden = !(F.origins.length || F.dateFrom || F.dateTo || F.dest || F.maxPrice || nightsChanged());
+  renderActive();
 }
+
+/* ---------- Zapnuté filtre nad výsledkami, každý sa dá zrušiť zvlášť ---------- */
+const dayMonth = s => shortDate.format(asLocal(s + 'T00:00:00'));
+function activeFilters() {
+  const list = F.origins.map(c => [ORIGINS.find(o => o[0] === c)[1], () => ({ origins: F.origins.filter(x => x !== c) })]);
+  const [from, to] = F.dateFrom && F.dateTo && F.dateFrom > F.dateTo ? [F.dateTo, F.dateFrom] : [F.dateFrom, F.dateTo];
+  if (from || to) {
+    const m = monthRange((from || to).slice(0, 7));
+    const text = m.dateFrom === from && m.dateTo === to ? monthFmt.format(asLocal(from + 'T00:00:00'))
+      : from && to ? `odlet ${dayMonth(from)} – ${dayMonth(to)}` : from ? `odlet od ${dayMonth(from)}` : `odlet do ${dayMonth(to)}`;
+    list.push([text, () => ({ dateFrom: '', dateTo: '' })]);
+  }
+  if (F.dest) list.push([`do: ${F.dest}`, () => ({ dest: '' })]);
+  if (nightsChanged()) {
+    const a = Math.min(F.minNights, F.maxNights), b = Math.max(F.minNights, F.maxNights);
+    list.push([a === b ? nights(a) : `${a} – ${nights(b)}`, () => ({ minNights: NIGHTS[0], maxNights: NIGHTS[1] })]);
+  }
+  if (F.maxPrice) list.push([`do ${eur(F.maxPrice)} / os.`, () => ({ maxPrice: null })]);
+  return list;
+}
+function renderActive() {
+  const list = activeFilters();
+  $('#active').hidden = !list.length;
+  setChips($('#active-list'), list.map(([text], i) =>
+    `<button type="button" class="tag" data-i="${i}" aria-label="Zrušiť filter: ${esc(text)}">${esc(text)}<i aria-hidden="true">✕</i></button>`).join(''));
+}
+$('#active-list').addEventListener('click', e => {
+  const b = e.target.closest('.tag');
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  apply(activeFilters()[i][1]());
+  const rest = $$('#active-list .tag');
+  (rest[Math.min(i, rest.length - 1)] ?? $('#count')).focus();
+});
 
 $('#origins').addEventListener('click', e => {
   const b = e.target.closest('.chip');

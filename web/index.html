@@ -106,7 +106,6 @@
 
     <div class="bar" id="bar">
       <p class="count" id="count" role="status" tabindex="-1">Načítavam ponuky…</p>
-      <button type="button" class="link" id="reset" hidden>Zrušiť filtre</button>
       <label class="sort"><span>Zoradiť</span>
         <select id="sort" aria-label="Zoradiť">
           <option value="best">Najvýhodnejšie</option>
@@ -114,6 +113,11 @@
           <option value="date">Najskorší odlet</option>
         </select>
       </label>
+    </div>
+
+    <div class="active" id="active" role="group" aria-label="Zapnuté filtre" hidden>
+      <div class="active-list" id="active-list"></div>
+      <button type="button" class="link" id="reset">Zrušiť filtre</button>
     </div>
 
     <div id="results" tabindex="-1">

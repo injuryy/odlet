@@ -87,7 +87,13 @@ html.locked { overflow: hidden; }
 .count { margin: 0; color: var(--text); font-size: 15px; }
 .sort { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
 .sort select { font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--control); border-radius: 8px; padding: 8px 10px; }
-#bar + #results { margin-top: 12px; }
+#bar ~ #results { margin-top: 12px; }
+.active { display: flex; align-items: center; gap: 6px 14px; margin-top: 8px; }
+.active-list { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.tag { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 34px; padding: 4px 11px; border: 1px solid var(--gold); border-radius: 999px; background: var(--gold-bg); font-size: 13px; white-space: nowrap; }
+.tag i { font-style: normal; color: var(--gold-soft); }
+.tag:hover { border-color: var(--gold-soft); }
+#reset { flex: none; }
 #results .section-head:first-child { margin-top: 0; }
 .section-head h2 small { font-size: 14px; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
 .after { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 26px; text-align: center; }
@@ -174,6 +180,10 @@ html.locked { overflow: hidden; }
   .input input, .sort select { font-size: 16px; }
   .sort select { min-height: 44px; }
   .bar { margin-top: 12px; }
+  /* jeden posuvný riadok, aby ponuky neodskočili nižšie */
+  .active-list { flex: 1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -20px; padding: 3px 0 3px 20px; }
+  .active-list::-webkit-scrollbar { display: none; }
+  .tag, #reset { min-height: 44px; }
   .sort span { display: none; }
   .pax .stepper { flex-basis: 100%; }
   .section-head { margin-top: 30px; }
