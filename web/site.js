@@ -472,7 +472,7 @@ function showDetail(o) {
   d.focus();
 }
 function setBehind(inert) {
-  for (const el of [$('.skip'), $('.top'), $('.view')]) el.inert = inert;
+  for (const el of [$('.skip'), $('.top'), $('.view'), $('#to-top')]) el.inert = inert;
 }
 function hideDetail() {
   const d = $('#drawer');
@@ -526,6 +526,14 @@ $('#drawer').addEventListener('click', e => {
 $('#scrim').addEventListener('click', closeDetail);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeDetail(); });
 addEventListener('hashchange', syncDetail);
+
+/* ---------- Späť hore (až po dlhšom posúvaní) ---------- */
+const toTop = $('#to-top');
+addEventListener('scroll', () => { toTop.hidden = scrollY < innerHeight * 2; }, { passive: true });
+toTop.addEventListener('click', () => {
+  $('.logo').focus({ preventScroll: true }); // tlačidlo sa schová, zameranie sa nesmie stratiť
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
 
 /* ---------- Svetlý a tmavý vzhľad (prvé nastavenie robí skript v hlavičke) ---------- */
 const root = document.documentElement;

@@ -116,6 +116,9 @@ html.locked { overflow: hidden; }
 
 .empty { margin: 50px auto; }
 
+.to-top { position: fixed; right: max(16px, calc((100vw - 1240px) / 2 - 24px)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9; width: 46px; height: 46px; padding: 0; border: 1px solid var(--control); border-radius: 50%; background: var(--card); color: var(--gold-soft); font-size: 19px; line-height: 1; box-shadow: 0 4px 16px rgba(0, 0, 0, .22); }
+.to-top:hover { border-color: var(--gold); }
+
 /* ---------- Detail ---------- */
 .drawer { visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; overscroll-behavior: contain; }
 .drawer.open { visibility: visible; transition: transform .35s var(--ease); }
