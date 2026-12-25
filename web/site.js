@@ -473,6 +473,25 @@ $('#scrim').addEventListener('click', closeDetail);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeDetail(); });
 addEventListener('hashchange', syncDetail);
 
+/* ---------- Svetlý a tmavý vzhľad (prvé nastavenie robí skript v hlavičke) ---------- */
+const root = document.documentElement;
+function setTheme(t) {
+  root.dataset.theme = t;
+  $('meta[name="theme-color"]').content = t === 'light' ? '#F7F5F0' : '#121417';
+  const label = t === 'light' ? 'Zapnúť tmavý vzhľad' : 'Zapnúť svetlý vzhľad';
+  $('#theme').setAttribute('aria-label', label);
+  $('#theme').title = label;
+}
+const savedTheme = () => { try { return localStorage.getItem('odlet.theme'); } catch { return null; } };
+$('#theme').addEventListener('click', () => {
+  const t = root.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('odlet.theme', t); } catch { /* súkromný režim: platí do zavretia stránky */ }
+  setTheme(t);
+});
+// kým si návštevník nevyberie sám, stránka sleduje systém
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', e => { if (!savedTheme()) setTheme(e.matches ? 'light' : 'dark'); });
+setTheme(root.dataset.theme || 'dark');
+
 /* ---------- Štart ---------- */
 function showNotice(text) {
   const n = $('#notice');
