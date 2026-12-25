@@ -122,6 +122,12 @@ html.locked { overflow: hidden; }
 .drawer:focus-visible { outline: none; } /* zameranie panela len pre čítačky */
 .drawer .close { width: 44px; height: 44px; top: 14px; right: 14px; border-color: var(--control); }
 .d-route, .d-city, .d-country { padding-right: 48px; }
+.d-share { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; }
+.d-share .btn { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 15px; border-color: var(--control); }
+.d-share .btn svg { flex: none; }
+.d-share [role="status"] { font-size: 13px; color: var(--gold-soft); }
+.d-share .manual { flex: 1 1 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--control); border-radius: 8px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 16px; }
+.print-only { display: none; }
 .d-sec h3 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin: 0 0 12px; }
 .d-price > :nth-child(even) { text-align: right; }
 .plus { font-size: 12px; color: var(--muted); margin-left: 4px; }
@@ -195,3 +201,28 @@ html.locked { overflow: hidden; }
   .updated { font-size: 12px; }
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Tlač: vždy čierne na bielom; pri otvorenom detaile len vybraný let ---------- */
+@media print {
+  :root, :root[data-theme] {
+    --bg: #fff; --bg-2: #fff; --card: #fff; --card-hover: #fff; --line: #bbb; --line-2: #888; --control: #888;
+    --text: #000; --muted: #333; --faint: #333; --gold: #6b4c12; --gold-soft: #000; --gold-bg: transparent; --danger: #000;
+    color-scheme: light;
+  }
+  @page { margin: 16mm; }
+  html { scrollbar-gutter: auto; }
+  body { min-height: 0; }
+  .skip, .theme, .filters, .bar .sort, .active .link, .after, .scrim, .to-top, .card .go, .report, .drawer { display: none !important; }
+  .top { position: static; padding: 0 0 8px; min-height: 0; }
+  .view { padding: 0; max-width: none; }
+  .card, .faq details { break-inside: avoid; }
+  .card { box-shadow: none !important; animation: none; }
+  .section-head { break-after: avoid; }
+
+  html.locked { overflow: visible; }
+  html.locked .top, html.locked .view { display: none; }
+  html.locked .drawer.open { display: block !important; position: static; width: auto; padding: 0; border: 0; box-shadow: none !important; overflow: visible; transform: none; }
+  .drawer .close, .drawer .d-share, .drawer .buy, .drawer .screen-only { display: none; }
+  .drawer .d-sec { break-inside: avoid; margin-top: 22px; }
+  .drawer .print-only { display: block; font-size: 12px; overflow-wrap: anywhere; }
+}

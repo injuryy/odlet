@@ -423,6 +423,10 @@ function showDetail(o) {
     <h2 class="d-city" id="d-city">${esc(to)}</h2>
     <div class="d-country">${esc(o.dest.countrySk)} · ${esc(fromOrigin(o))}</div>
     <span class="d-badge ${o.tier}">${o.tier === 'super' ? 'Super ponuka' : 'Dobrá ponuka'}${o.discountPct ? ` · o ${o.discountPct} % lacnejšie ako bežne` : ''}</span>
+    <div class="d-share">
+      <button type="button" class="btn ghost" id="share"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1"/></svg>${canShare() ? 'Zdieľať let' : 'Kopírovať odkaz'}</button>
+      <span role="status" id="share-msg"></span>
+    </div>
     <div class="d-sec">
       <h3>Lety · ${nights(o.nights)}</h3>
       ${leg('Tam', o.out, from, to)}
@@ -441,7 +445,7 @@ function showDetail(o) {
       <div><b>${eur(o.total)}</b><span>${pax > 1 ? `spolu za ${pax}` : 'za osobu'}</span><span>overené ${ago(o.priceCheckedAt)}</span></div>
       ${gone ? '<span>Tento let už odletel.</span>' : o.flightUrl ? `<a class="btn gold" href="${esc(o.flightUrl)}" target="_blank" rel="noopener nofollow" aria-label="Kúpiť na ${esc(shop)}, nová karta">Kúpiť na ${esc(shop)}</a>` : '<span>Let nájdeš na stránke aerolinky.</span>'}
     </div>
-    <div class="d-sec">
+    <div class="d-sec screen-only">
       <h3>Ubytovanie · ${shortDate.format(asLocal(o.out.dep))} – ${shortDate.format(asLocal(o.back.dep))}, ${esc(paxTxt)}</h3>
       <div class="stay">
         <a href="${esc(o.stay.booking)}" target="_blank" rel="noopener nofollow"><div><b>Booking.com</b><span>Hotely, apartmány a vily v meste ${esc(to)}</span></div><span class="arr" aria-hidden="true">→</span></a>
@@ -451,13 +455,13 @@ function showDetail(o) {
       <p class="note">Otvorí sa stránka s vyplneným mestom, dátumami a počtom osôb.</p>
     </div>
     ${others.length ? `
-    <div class="d-sec">
+    <div class="d-sec screen-only">
       <h3>Ďalšie termíny · ${esc(to)}</h3>
       <ul class="others">${others.map(x => `<li><a href="#let=${encodeURIComponent(x.id)}" data-id="${esc(x.id)}"><span>${dayFmt.format(asLocal(x.out.dep))} – ${dayFmt.format(asLocal(x.back.dep))}<small>${esc(fromOrigin(x))} · ${nights(x.nights)} · overené ${ago(x.priceCheckedAt)}</small></span><b>${eur(x.pricePerPerson)}</b></a></li>`).join('')}</ul>
     </div>` : ''}
-    <div class="d-sec"><button type="button" class="btn ghost" id="share">Zdieľať tento let</button></div>`;
+    <p class="d-sec print-only">Odlet nepredáva letenky, konečnú cenu ukáže predajca${shop ? ` (${esc(shop)})` : ''}. Tento let na Odlete:<br>${esc(offerLink(o))}</p>`;
   d.querySelector('.close').addEventListener('click', closeDetail);
-  d.querySelector('#share').addEventListener('click', e => share(o, e.currentTarget));
+  d.querySelector('#share').addEventListener('click', () => share(o));
   lastId = o.id;
   d.scrollTop = 0;
   $('#scrim').hidden = false;
@@ -486,15 +490,31 @@ function closeDetail() {
   history.replaceState(null, '', location.pathname + location.search);
   hideDetail();
 }
-async function share(o, btn) {
+/** Čistý odkaz na let, bez parametrov, ktoré do adresy pridali iné stránky. */
+const offerLink = o => `${location.origin}${location.pathname}#let=${encodeURIComponent(o.id)}`;
+// systémové zdieľanie len na dotykových zariadeniach; na počítači je rýchlejšie skopírovať odkaz
+const canShare = () => Boolean(navigator.share) && matchMedia('(pointer: coarse)').matches;
+async function share(o) {
+  const msg = $('#share-msg');
+  msg.textContent = '';
+  $('.d-share .manual')?.remove();
   const text = `${o.dest.citySk} ${fromOrigin(o)}, ${shortDate.format(asLocal(o.out.dep))} – ${shortDate.format(asLocal(o.back.dep))} za ${eur(o.pricePerPerson)} na osobu (cena overená ${moment(o.priceCheckedAt)})`;
-  const url = location.href;
+  const url = offerLink(o);
+  if (canShare()) {
+    try { return await navigator.share({ title: 'Odlet', text, url }); }
+    catch (e) { if (e.name === 'AbortError') return; } // návštevník si to rozmyslel
+  }
   try {
-    if (navigator.share) return await navigator.share({ title: 'Odlet', text, url });
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    btn.textContent = 'Odkaz skopírovaný';
-  } catch (e) {
-    if (e.name !== 'AbortError') btn.textContent = 'Skopíruj adresu z prehliadača';
+    await navigator.clipboard.writeText(url);
+    if (msg.isConnected) msg.textContent = '✓ Odkaz je skopírovaný';
+  } catch {
+    if (!msg.isConnected) return;
+    msg.textContent = 'Kopírovanie nevyšlo. Skopíruj si odkaz odtiaľto:';
+    const field = Object.assign(document.createElement('input'), { className: 'manual', readOnly: true, value: url });
+    field.setAttribute('aria-label', 'Odkaz na let');
+    msg.after(field);
+    field.focus();
+    field.select();
   }
 }
 $('#drawer').addEventListener('click', e => {
