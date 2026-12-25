@@ -152,6 +152,17 @@ html.locked { overflow: hidden; }
 .about ul + h2 { margin-top: 36px; }
 .about p { color: var(--muted); }
 .about em { font-style: normal; color: var(--gold-soft); }
+.about p + h2, .about .faq + h2 { margin-top: 36px; }
+.faq { border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; padding: 10px 2px; cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; flex: none; width: 20px; text-align: center; font-size: 22px; font-weight: 300; line-height: 1; color: var(--gold); }
+.faq details[open] summary::after { content: '−'; }
+.faq summary:hover { color: var(--gold-soft); }
+.faq p { margin: 0; padding: 0 36px 16px 2px; }
+.report { margin: 28px 0 0; font-size: 14px; }
+.report a { display: inline-block; padding: 4px 0; color: var(--gold-soft); text-underline-offset: 3px; }
 .fine { font-size: 13px; color: var(--faint) !important; }
 .seo-list { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 32px; font-size: 14px; color: var(--muted); }
 .seo-list li { padding: 5px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
