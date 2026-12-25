@@ -439,7 +439,7 @@ function showDetail(o) {
         <span class="muted">Za osobu${o.baseline && o.discountPct ? ` · bežne <s>${eur(Math.round(o.baseline))}</s>` : ''}</span><span>${eur(o.pricePerPerson)}</span>
         <span class="muted">Spolu · ${esc(paxTxt)}</span><span class="big">${eur(o.total)}</span>
       </div>
-      <p class="note">Cena overená ${moment(o.priceCheckedAt)} (${ago(o.priceCheckedAt)})${o.stale ? ' – môže byť už iná' : ''}. Je to najnižšia cena za 1 osobu bez batožiny do podpalubia${pax > 1 ? '; presnú cenu pre všetkých potvrdí stránka predajcu' : ''}.${o.baseline && o.discountPct ? ' „Bežne“ je stredná cena letov na tejto trase (pri málo dátach do tohto cieľa), ktoré Odlet doteraz videl, v rôznych termínoch.' : ''}</p>
+      <p class="note">Cena overená ${moment(o.priceCheckedAt)}<span class="screen-only"> (${ago(o.priceCheckedAt)})</span>${o.stale ? ' – môže byť už iná' : ''}. Je to najnižšia cena za 1 osobu bez batožiny do podpalubia${pax > 1 ? '; presnú cenu pre všetkých potvrdí stránka predajcu' : ''}.${o.baseline && o.discountPct ? ' „Bežne“ je stredná cena letov na tejto trase (pri málo dátach do tohto cieľa), ktoré Odlet doteraz videl, v rôznych termínoch.' : ''}</p>
     </div>
     <div class="buy">
       <div><b>${eur(o.total)}</b><span>${pax > 1 ? `spolu za ${pax}` : 'za osobu'}</span><span>overené ${ago(o.priceCheckedAt)}</span></div>
